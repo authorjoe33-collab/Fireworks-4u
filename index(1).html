@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d24">
+<title>Happy Anniversary, Yok</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d24;font-family:Georgia,'Times New Roman',serif}
+  .sky{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,#20234b 0%,#101632 45%,#070b1d 100%)}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  #lanterns{z-index:1;opacity:.9}
+  #fireworks{z-index:2;opacity:.82;mix-blend-mode:screen}
+  .shade{position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,rgba(4,8,25,.12),rgba(5,8,24,.18) 55%,rgba(5,8,24,.42));pointer-events:none}
+  .stars{position:absolute;inset:0;z-index:4;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 76% 13%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 34% 32%,#ffe9bd 99%,transparent),radial-gradient(1px 1px at 88% 42%,#fff 99%,transparent),radial-gradient(1px 1px at 18% 66%,#fff 99%,transparent),radial-gradient(1px 1px at 62% 78%,#ffe9bd 99%,transparent);opacity:.65}
+  .content{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 18px;color:#fff}
+  .eyebrow{font:11px/1.5 Arial,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#ffe2c4;margin-bottom:18px;text-shadow:0 0 15px #ffb86a}
+  h1{margin:0;max-width:900px;font-size:clamp(38px,8vw,82px);line-height:1.04;font-weight:normal;letter-spacing:-.035em;color:#fff4d9;text-shadow:0 0 5px #fff,0 0 16px #ffcf86,0 0 34px #ff9f54,0 0 65px #ff6e79;animation:glow 3s ease-in-out infinite alternate}
+  .yok{margin-top:18px;font-size:clamp(30px,6vw,54px);font-style:italic;color:#ffd4e6;text-shadow:0 0 8px #fff,0 0 22px #ff8fc4,0 0 42px #ff65aa}
+  .sub{margin-top:22px;max-width:520px;font-size:clamp(14px,2.6vw,18px);line-height:1.7;color:#f8e9e8;text-shadow:0 1px 12px #080d24}
+  .hint{position:absolute;bottom:24px;font:10px Arial,sans-serif;letter-spacing:.25em;text-transform:uppercase;color:rgba(255,239,225,.68)}
+  .note{position:absolute;z-index:6;left:50%;top:17%;transform:translate(-50%,-10px) scale(.9);width:min(88vw,460px);padding:12px 18px;text-align:center;color:#fff2d6;font-size:clamp(15px,3.5vw,21px);line-height:1.45;opacity:0;pointer-events:none;text-shadow:0 0 7px #fff,0 0 20px #ffb76b,0 0 38px #ff789c;animation:none}
+  .note.show{animation:notePop 4.6s ease forwards}
+  @keyframes glow{from{filter:brightness(.92)}to{filter:brightness(1.22)}}
+  @keyframes notePop{0%{opacity:0;transform:translate(-50%,8px) scale(.85)}12%,72%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(1.04)}}
+  @media(max-width:600px){#fireworks{object-fit:cover;object-position:center}.content{padding:20px 16px}.eyebrow{letter-spacing:.3em}.hint{bottom:16px}}
+  @media(prefers-reduced-motion:reduce){h1{animation:none}.note.show{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="sky">
+  <!-- Put 49834.mp4 and 49844.mp4 in the same GitHub folder as this index.html -->
+  <video id="lanterns" autoplay muted loop playsinline preload="auto">
+    <source src="49834.mp4" type="video/mp4">
+  </video>
+  <video id="fireworks" autoplay muted loop playsinline preload="auto">
+    <source src="49844.mp4" type="video/mp4">
+  </video>
+  <div class="shade"></div><div class="stars"></div>
+  <main class="content">
+    <div class="eyebrow">a little celebration in the sky</div>
+    <h1>Happy Anniversary<br>to Us</h1>
+    <div class="yok">Yok ♡</div>
+    <div class="sub">Two months, a hundred little moments...<br>and so many more memories waiting for us.</div>
+    <div class="hint">made of little moments &amp; stardust</div>
+  </main>
+  <div class="note" id="note"></div>
+</div>
+<script>
+  // Short sky-notes appear one at a time, like little firework messages.
+  const notes = [
+    "You made ordinary days a little less ordinary",
+    "Two months, a hundred silly conversations",
+    "Somehow, there's always something new to laugh about",
+    "A little chaos, a little madness, a lot of memories",
+    "I hope we never run out of things to tell each other",
+    "Not every moment needs a reason to be special",
+    "Our own little corner of the universe",
+    "More late-night talks and stupid little jokes",
+    "Two months looks pretty good on us",
+    "And the story keeps getting better..."
+  ];
+  const note = document.getElementById('note');
+  let index = 0;
+  function showNote(){
+    note.classList.remove('show');
+    void note.offsetWidth;
+    note.textContent = notes[index];
+    note.classList.add('show');
+    index = (index + 1) % notes.length;
+  }
+  setTimeout(showNote, 4500);
+  setInterval(showNote, 7200);
+
+  // Try playback on mobile; muted inline videos are generally allowed to autoplay.
+  document.querySelectorAll('video').forEach(v => {
+    const attempt = () => v.play().catch(() => {});
+    attempt();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) attempt();
+    });
+  });
+</script>
+</body>
+</html>
