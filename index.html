@@ -452,25 +452,500 @@ canvas {
     });
   }
 
-  function render() {
-    if (destroyed) return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080707">
+<title>Happy 2 Month Anniversary Yok</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050505;
+}
+
+body {
+  font-family: 'Cormorant Garamond', serif;
+  color: #fff;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050505;
+}
+
+#backgroundVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  background: #050505;
+}
+
+#backgroundVideo.visible {
+  opacity: 1;
+}
+
+#shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0,0,0,0.03),
+    rgba(0,0,0,0.22) 75%,
+    rgba(0,0,0,0.42)
+  );
+  pointer-events: none;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#solidNote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92%;
+  max-width: 850px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-family: 'Dancing Script', cursive;
+  font-size: clamp(32px, 7vw, 65px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff8e9;
+  text-shadow:
+    0 0 5px rgba(255,230,180,.75),
+    0 0 17px rgba(255,204,130,.38),
+    0 2px 18px rgba(0,0,0,.8);
+  opacity: 0;
+  transition: opacity 1s ease;
+  pointer-events: none;
+  padding: 0 8px;
+  white-space: pre-line;
+}
+
+#solidNote.show {
+  opacity: 1;
+}
+
+#finalButton {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255,225,174,.8);
+  border-radius: 40px;
+  padding: 13px 34px;
+  background: rgba(20,14,10,.55);
+  color: #fff1d5;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease, background .3s ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#finalButton.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#finalButton:active {
+  background: rgba(255,220,170,.2);
+}
+
+#startScreen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 17px;
+  background:
+    radial-gradient(ellipse at center,
+      rgba(80,52,29,.23),
+      rgba(0,0,0,.94) 75%);
+  transition: opacity .9s ease;
+}
+
+#startScreen.hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#startButton {
+  border: 1px solid rgba(255,225,174,.85);
+  border-radius: 40px;
+  padding: 16px 42px;
+  background: rgba(24,17,12,.75);
+  color: #fff1d5;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  letter-spacing: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(255,205,130,.15);
+  transition: background .3s ease, box-shadow .3s ease;
+}
+
+#startButton:active {
+  background: rgba(255,220,170,.2);
+}
+
+#soundHint {
+  color: rgba(255,238,210,.72);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+}
+
+@media (max-width: 600px) {
+  #solidNote {
+    width: 94%;
+    font-size: clamp(32px, 9vw, 49px);
+    line-height: 1.4;
+  }
+
+  #finalButton {
+    bottom: 10%;
+    font-size: 16px;
+  }
+
+  #startButton {
+    font-size: 18px;
+  }
+
+  #soundHint {
+    font-size: 12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="scene">
+
+  <video
+    id="backgroundVideo"
+    playsinline
+    webkit-playsinline
+    loop
+    preload="none"
+    crossorigin="anonymous"
+  ></video>
+
+  <div id="shade"></div>
+  <canvas id="particleCanvas"></canvas>
+  <div id="solidNote"></div>
+
+  <button id="finalButton">SEE AGAIN</button>
+
+  <div id="startScreen">
+    <button id="startButton">TAP TO BEGIN</button>
+    <div id="soundHint">Turn your sound on for the full experience.</div>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const FIREWORKS_VIDEO =
+    "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128776/XRecorder_20261224_06.mp4";
+
+  const LANTERN_VIDEO =
+    "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128658/XRecorder_20261224_05.mp4";
+
+  const notes = [
+    "You made ordinary days a little less ordinary",
+    "Two months, a hundred silly conversations",
+    "Somehow, there's always something new to laugh about",
+    "A little chaos, a little madness, a lot of memories",
+    "I hope we never run out of things to tell each other",
+    "Not every moment needs a reason to be special",
+    "Our own little corner of the universe",
+    "More late-night talks and stupid little jokes",
+    "Two months looks pretty good on us",
+    "And the story keeps getting better..."
+  ];
+
+  const video = document.getElementById("backgroundVideo");
+  const canvas = document.getElementById("particleCanvas");
+  const ctx = canvas.getContext("2d", { alpha: true });
+  const solidNote = document.getElementById("solidNote");
+  const finalButton = document.getElementById("finalButton");
+  const startScreen = document.getElementById("startScreen");
+  const startButton = document.getElementById("startButton");
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let particles = [];
+  let sparkles = [];
+  let animationFrame = null;
+  let currentVideo = "";
+  let currentPhase = "waiting";
+  let sequenceTimer = null;
+  let showStarted = false;
+  let soundEnabled = false;
+
+  const random = (min, max) =>
+    Math.random() * (max - min) + min;
+
+  function resizeCanvas() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function playCurrentVideo(url, withSound) {
+    const changed = currentVideo !== url;
+
+    soundEnabled = withSound;
+
+    if (changed) {
+      currentVideo = url;
+      video.classList.remove("visible");
+      video.pause();
+
+      video.src = url;
+      video.loop = true;
+      video.load();
+    }
+
+    video.muted = !withSound;
+    video.volume = 1;
+
+    const reveal = () => {
+      video.classList.add("visible");
+    };
+
+    if (video.readyState >= 2) {
+      reveal();
+    } else {
+      video.addEventListener("canplay", reveal, { once: true });
+    }
+
+    const promise = video.play();
+
+    if (promise && promise.catch) {
+      promise.catch(() => {
+        // Playback is requested again only after an explicit user tap.
+      });
+    }
+  }
+
+  function makeTextPoints(lines, font, maxWidth, fontSize, spacing) {
+    const lineHeight = fontSize * spacing;
+    const sampleCanvas = document.createElement("canvas");
+    sampleCanvas.width = Math.ceil(maxWidth + 40);
+    sampleCanvas.height = Math.ceil(
+      lines.length * lineHeight + 60
+    );
+
+    const sctx = sampleCanvas.getContext("2d");
+    sctx.fillStyle = "#fff";
+    sctx.textAlign = "center";
+    sctx.textBaseline = "middle";
+
+    lines.forEach((line, index) => {
+      let size = fontSize;
+      sctx.font = font.replace(/\d+px/, size + "px");
+
+      while (
+        sctx.measureText(line).width > maxWidth &&
+        size > 15
+      ) {
+        size--;
+        sctx.font = font.replace(/\d+px/, size + "px");
+      }
+
+      sctx.fillText(
+        line,
+        sampleCanvas.width / 2,
+        30 + index * lineHeight + fontSize / 2
+      );
+    });
+
+    const data = sctx.getImageData(
+      0, 0, sampleCanvas.width, sampleCanvas.height
+    ).data;
+
+    const points = [];
+    const step = 4;
+
+    for (let y = 0; y < sampleCanvas.height; y += step) {
+      for (let x = 0; x < sampleCanvas.width; x += step) {
+        const alpha = data[(y * sampleCanvas.width + x) * 4 + 3];
+
+        if (alpha > 120 && Math.random() > 0.13) {
+          points.push({
+            x: x - sampleCanvas.width / 2,
+            y: y - sampleCanvas.height / 2
+          });
+        }
+      }
+    }
+
+    return points;
+  }
+
+  function createParticles(points, scale, isTitle = false) {
+    particles = [];
+
+    const limit = isTitle ? 700 : 340;
+
+    const selected = points.length > limit
+      ? points.filter((_, i) =>
+          i % Math.ceil(points.length / limit) === 0)
+      : points;
+
+    selected.forEach(point => {
+      particles.push({
+        x: random(-W * .2, W * 1.2),
+        y: random(-H * .2, H * 1.2),
+        targetX: W / 2 + point.x * scale,
+        targetY: H / 2 + point.y * scale,
+        vx: 0,
+        vy: 0,
+        size: isTitle ? random(1.1, 2) : random(.8, 1.5),
+        alpha: random(.55, 1),
+        phase: random(0, Math.PI * 2),
+        gold: Math.random() > .65
+      });
+    });
+  }
+
+  function drawParticles() {
+    particles.forEach(p => {
+      const dx = p.targetX - p.x;
+      const dy = p.targetY - p.y;
+
+      p.vx += dx * .018;
+      p.vy += dy * .018;
+      p.vx *= .82;
+      p.vy *= .82;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      const glow =
+        .7 + Math.sin(Date.now() * .003 + p.phase) * .25;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+
+      ctx.fillStyle = p.gold
+        ? `rgba(255,211,145,${p.alpha * glow})`
+        : `rgba(255,248,226,${p.alpha * glow})`;
+
+      ctx.shadowBlur = 7;
+      ctx.shadowColor = p.gold ? "#e6ae61" : "#fff1cf";
+      ctx.fill();
+    });
+
+    ctx.shadowBlur = 0;
+  }
+
+  function createSparkles() {
+    sparkles = [];
+
+    for (let i = 0; i < 26; i++) {
+      sparkles.push({
+        x: random(W * .15, W * .85),
+        y: random(H * .25, H * .75),
+        size: random(.7, 2),
+        alpha: random(.2, .8),
+        phase: random(0, Math.PI * 2),
+        speed: random(.01, .035)
+      });
+    }
+  }
+
+  function drawSparkles() {
+    const time = Date.now() * .001;
+
+    sparkles.forEach(s => {
+      const alpha =
+        .25 + (Math.sin(time * s.speed * 40 + s.phase) + 1) * .3;
+
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#ffe4b4";
+      ctx.lineWidth = .8;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = "#e8b96f";
+
+      ctx.beginPath();
+      ctx.moveTo(-s.size * 2, 0);
+      ctx.lineTo(s.size * 2, 0);
+      ctx.moveTo(0, -s.size * 2);
+      ctx.lineTo(0, s.size * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function render() {
     ctx.clearRect(0, 0, W, H);
 
-    if (currentPhase === "title" || currentPhase === "note-forming") {
+    if (
+      currentPhase === "title" ||
+      currentPhase === "note-forming"
+    ) {
       drawParticles();
     }
 
-    if (currentPhase === "title" || currentPhase === "note-forming" ||
-        currentPhase === "note-hold") {
+    if (
+      currentPhase === "title" ||
+      currentPhase === "note-forming" ||
+      currentPhase === "note-hold"
+    ) {
       drawSparkles();
     }
 
-    animationFrame = requestAnimationFrame(render);
-  }
-
-  function startAnimation() {
-    if (animationFrame) cancelAnimationFrame(animationFrame);
     animationFrame = requestAnimationFrame(render);
   }
 
@@ -483,66 +958,64 @@ canvas {
     currentPhase = "title";
     clearText();
 
-    const titleLines = ["Happy 2 Month", "Anniversary Yok"];
     const fontSize = Math.min(W * .105, 68);
     const points = makeTextPoints(
-      titleLines,
+      ["Happy 2 Month", "Anniversary Yok"],
       `600 ${fontSize}px 'Cormorant Garamond', serif`,
       W * .88,
       fontSize,
       1.35
     );
 
-    const scale = Math.min(1, W / 650);
-    createParticles(points, scale, true);
+    createParticles(points, Math.min(1, W / 650), true);
     createSparkles();
 
-    // Let the fireworks lettering assemble before the next scene.
     sequenceTimer = setTimeout(() => {
-      showNote(0);
+      showNotes(0);
     }, 6500);
   }
 
-  function showNote(index) {
+  function wrapNote(text, fontSize, maxWidth) {
+    const measure = document.createElement("canvas");
+    const mctx = measure.getContext("2d");
+
+    mctx.font = `600 ${fontSize}px 'Dancing Script', cursive`;
+
+    const words = text.split(" ");
+    const lines = [];
+    let line = "";
+
+    words.forEach(word => {
+      const test = line ? line + " " + word : word;
+
+      if (mctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function showNotes(index) {
     if (index >= notes.length) {
       showFinale();
       return;
     }
 
-    noteIndex = index;
     currentPhase = "note-forming";
     clearText();
 
-    const text = notes[index];
-    const maxWidth = W * .9;
-
-    // Break long notes into two readable lines.
-    const words = text.split(" ");
-    const lines = [];
-    let currentLine = "";
-
-    const measureCanvas = document.createElement("canvas");
-    const measureCtx = measureCanvas.getContext("2d");
     const fontSize = Math.min(W * .09, 54);
-    measureCtx.font = `600 ${fontSize}px 'Dancing Script', cursive`;
-
-    words.forEach(word => {
-      const test = currentLine ? currentLine + " " + word : word;
-
-      if (measureCtx.measureText(test).width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = test;
-      }
-    });
-
-    if (currentLine) lines.push(currentLine);
+    const lines = wrapNote(notes[index], fontSize, W * .9);
 
     const points = makeTextPoints(
       lines,
       `600 ${fontSize}px 'Dancing Script', cursive`,
-      maxWidth,
+      W * .9,
       fontSize,
       1.28
     );
@@ -550,16 +1023,15 @@ canvas {
     createParticles(points, 1, false);
     createSparkles();
 
-    // After particles join, show normal solid calligraphy.
     sequenceTimer = setTimeout(() => {
       currentPhase = "note-hold";
+
       solidNote.textContent = lines.join("\n");
-      solidNote.style.whiteSpace = "pre-line";
       solidNote.classList.add("show");
 
       sequenceTimer = setTimeout(() => {
         clearText();
-        showNote(index + 1);
+        showNotes(index + 1);
       }, 3900);
 
     }, 1900);
@@ -571,55 +1043,82 @@ canvas {
     particles = [];
     sparkles = [];
 
-    switchVideo(FIREWORKS_VIDEO);
+    playCurrentVideo(FIREWORKS_VIDEO, true);
 
     sequenceTimer = setTimeout(() => {
       finalButton.classList.add("show");
     }, 2500);
   }
 
-  function startShow() {
+  function beginExperience() {
+    if (showStarted) return;
+    showStarted = true;
+
     clearTimeout(sequenceTimer);
     finalButton.classList.remove("show");
+
+    // User gesture unlocks video audio on supported browsers.
+    playCurrentVideo(FIREWORKS_VIDEO, true);
+
     startScreen.classList.add("hide");
-
-    // Start the fireworks video from the user's tap.
-    currentPhase = "title";
-    switchVideo(FIREWORKS_VIDEO);
-
-    if (video.paused) {
-      video.play().catch(() => {});
-    }
 
     setTimeout(() => {
       showTitle();
-    }, 800);
+    }, 900);
   }
 
-  function replayShow() {
+  function replayExperience() {
     clearTimeout(sequenceTimer);
     finalButton.classList.remove("show");
     clearText();
+
     particles = [];
     sparkles = [];
-    switchVideo(FIREWORKS_VIDEO);
+
+    playCurrentVideo(FIREWORKS_VIDEO, true);
 
     setTimeout(() => {
       showTitle();
-    }, 800);
+    }, 900);
   }
 
-  startButton.addEventListener("click", startShow);
-  finalButton.addEventListener("click", replayShow);
+  startButton.addEventListener("click", beginExperience);
+  finalButton.addEventListener("click", replayExperience);
 
-  // Begin with a single animation loop.
-  startAnimation();
+  // Keep lanterns running continuously throughout all notes.
+  // Sound is disabled during the lantern section.
+  const originalShowNotes = showNotes;
+
+  // Start the one continuous canvas animation.
+  animationFrame = requestAnimationFrame(render);
+
+  // Switch to lantern video once the title finishes.
+  const originalShowTitle = showTitle;
+
+  showTitle = function() {
+    currentPhase = "title";
+    clearText();
+
+    const fontSize = Math.min(W * .105, 68);
+    const points = makeTextPoints(
+      ["Happy 2 Month", "Anniversary Yok"],
+      `600 ${fontSize}px 'Cormorant Garamond', serif`,
+      W * .88,
+      fontSize,
+      1.35
+    );
+
+    createParticles(points, Math.min(1, W / 650), true);
+    createSparkles();
+
+    sequenceTimer = setTimeout(() => {
+      playCurrentVideo(LANTERN_VIDEO, false);
+      showNotes(0);
+    }, 6500);
+  };
 
 })();
 </script>
+
 </body>
 </html>
-
-
-
-
