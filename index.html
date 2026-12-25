@@ -30,20 +30,24 @@ html,body{
  inset:0;
  overflow:hidden;
  background:#050403;
+ isolation:isolate;
 }
 
 #sceneVideo{
  position:absolute;
  inset:0;
+ z-index:1;
  width:100%;
  height:100%;
  object-fit:cover;
  background:#050403;
+ pointer-events:none;
 }
 
 #particles{
  position:absolute;
  inset:0;
+ z-index:2;
  width:100%;
  height:100%;
  pointer-events:none;
@@ -52,7 +56,7 @@ html,body{
 #opening{
  position:absolute;
  inset:0;
- z-index:5;
+ z-index:20;
  display:flex;
  flex-direction:column;
  align-items:center;
@@ -67,6 +71,7 @@ html,body{
  color:#f8e6bd;
  text-align:center;
  transition:opacity 1s ease;
+ pointer-events:auto;
 }
 
 #begin,#again{
@@ -79,20 +84,30 @@ html,body{
  cursor:pointer;
 }
 
+#begin{
+ position:relative;
+ z-index:21;
+ pointer-events:auto;
+ touch-action:manipulation;
+}
+
 #opening small{
  color:#d4c2a0;
  font-size:10px;
  letter-spacing:1.5px;
+ pointer-events:none;
 }
 
 #again{
  position:absolute;
- z-index:8;
+ z-index:22;
  left:50%;
  bottom:34px;
  transform:translateX(-50%);
  display:none;
  white-space:nowrap;
+ pointer-events:auto;
+ touch-action:manipulation;
 }
 
 #tapHint{
@@ -118,14 +133,17 @@ html,body{
 #noteTapArea{
  position:absolute;
  inset:0;
- z-index:3;
+ z-index:10;
  display:none;
  cursor:pointer;
+ pointer-events:auto;
+ touch-action:manipulation;
  -webkit-tap-highlight-color:transparent;
 }
 
 button{
  -webkit-tap-highlight-color:transparent;
+ touch-action:manipulation;
 }
 
 @media(max-width:480px){
@@ -155,7 +173,7 @@ button{
  <canvas id="particles"></canvas>
 
  <div id="opening">
-  <button id="begin">TAP TO BEGIN</button>
+  <button id="begin" type="button">TAP TO BEGIN</button>
   <small>Turn your sound on for the full experience.</small>
  </div>
 
@@ -163,7 +181,7 @@ button{
   <div id="tapHint">Tap anywhere to continue</div>
  </div>
 
- <button id="again">SEE AGAIN</button>
+ <button id="again" type="button">SEE AGAIN</button>
 
 </div>
 
@@ -288,7 +306,6 @@ function makeCrack(){
  const ac = audioContext;
  const now = ac.currentTime;
 
- // Sharp firecracker snap
  const length = Math.floor(ac.sampleRate * .19);
  const buffer = ac.createBuffer(1, length, ac.sampleRate);
  const data = buffer.getChannelData(0);
@@ -322,7 +339,6 @@ function makeCrack(){
  noise.start(now);
  noise.stop(now+.2);
 
- // Low firecracker boom
  const osc = ac.createOscillator();
  const boom = ac.createGain();
 
@@ -490,8 +506,6 @@ function getTextMask(lines,type){
  const totalHeight = lineHeight * lines.length;
  const startY = H/2 - totalHeight/2 + lineHeight/2;
 
- // TITLE: one single bold calligraphy mask.
- // No second solid text layer.
  c.font = `${fontWeight} ${fontSize}px "Dancing Script"`;
  c.fillStyle = "#fff";
 
@@ -509,8 +523,6 @@ function getTextMask(lines,type){
  const image = c.getImageData(0,0,W,H).data;
  const points = [];
 
- // Dense sampling for dotted calligraphy title.
- // Notes retain their original particle spacing.
  const step = type === "title" ? 1.8 : 5;
 
  for(let y=0; y<H; y+=step){
@@ -620,11 +632,7 @@ function drawSolidNote(){
  ctx.fillStyle = gradient;
 
  t.lines.forEach((line,i) => {
-  ctx.fillText(
-   line,
-   W/2,
-   t.startY+i*t.lineHeight
-  );
+  ctx.fillText(line,W/2,t.startY+i*t.lineHeight);
  });
 
  ctx.restore();
@@ -653,8 +661,6 @@ function render(){
  ctx.save();
  ctx.globalAlpha = fadeAlpha;
 
- // Title always remains dotted.
- // Note particles disappear after assembly.
  const showParticles =
   !currentText ||
   currentText.type === "title" ||
@@ -733,7 +739,6 @@ async function showTitle(token){
 
  startRender();
 
- // The title stays dotted throughout.
  await wait(TITLE_HOLD);
 }
 
@@ -794,12 +799,10 @@ async function showNote(text,token){
  startRender();
  showTapHint();
 
- // Tap to advance, or automatic advance after 11 seconds.
  await waitForNoteAdvance();
 
  if(token !== experienceToken) return;
 
- // Fade the current note without fighting the render loop.
  fadeStartedAt = performance.now();
 
  await wait(NOTE_FADE_TIME);
@@ -849,8 +852,8 @@ async function startExperience(token){
  phase = "starting";
 
  opening.style.display = "flex";
- opening.style.opacity = "0";
- opening.style.pointerEvents = "none";
+ opening.style.opacity = "1";
+ opening.style.pointerEvents = "auto";
 
  await wait(850);
 
@@ -858,7 +861,6 @@ async function startExperience(token){
 
  opening.style.display = "none";
 
- // INTRO FIREWORKS
  phase = "intro";
 
  await playVideo(FIREWORKS,token);
@@ -874,21 +876,18 @@ async function startExperience(token){
  stopCrackers();
  stopRender();
 
- // LANTERNS
  phase = "lanterns";
 
  await playVideo(LANTERNS,token);
 
  if(token !== experienceToken) return;
 
- // TEN NOTES
  await showNotes(token);
 
  if(token !== experienceToken) return;
 
  stopRender();
 
- // FINALE FIREWORKS
  phase = "finale";
 
  await playVideo(FIREWORKS,token);
@@ -910,7 +909,10 @@ async function startExperience(token){
 
 /* ================= START BUTTON ================= */
 
-beginButton.addEventListener("click",() => {
+beginButton.addEventListener("click",(event) => {
+ event.preventDefault();
+ event.stopPropagation();
+
  if(phase !== "opening") return;
 
  initAudio();
@@ -923,7 +925,10 @@ beginButton.addEventListener("click",() => {
 
 /* ================= REPLAY ================= */
 
-againButton.addEventListener("click",() => {
+againButton.addEventListener("click",(event) => {
+ event.preventDefault();
+ event.stopPropagation();
+
  if(phase !== "finished") return;
 
  stopCrackers();
@@ -952,6 +957,7 @@ againButton.addEventListener("click",() => {
 
 </body>
 </html>
+
 
 
 
