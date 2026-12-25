@@ -490,27 +490,28 @@ function getTextMask(lines,type){
  const totalHeight = lineHeight * lines.length;
  const startY = H/2 - totalHeight/2 + lineHeight/2;
 
+ // TITLE: one single bold calligraphy mask.
+ // No second solid text layer.
+ c.font = `${fontWeight} ${fontSize}px "Dancing Script"`;
  c.fillStyle = "#fff";
 
+ if(type === "title"){
+  c.shadowColor = "#fff";
+  c.shadowBlur = 2.5;
+ }
+
  lines.forEach((line,i) => {
-  const y = startY + i*lineHeight;
-
-  if(type === "title"){
-   // Slightly thicken the particle mask.
-   c.lineWidth = 1.5;
-   c.lineJoin = "round";
-   c.strokeStyle = "#fff";
-   c.strokeText(line,W/2,y);
-  }
-
-  c.fillText(line,W/2,y);
+  c.fillText(line,W/2,startY+i*lineHeight);
  });
+
+ c.shadowBlur = 0;
 
  const image = c.getImageData(0,0,W,H).data;
  const points = [];
 
- // Dense sampling for the dotted anniversary title.
- const step = type === "title" ? 2.4 : 5;
+ // Dense sampling for dotted calligraphy title.
+ // Notes retain their original particle spacing.
+ const step = type === "title" ? 1.8 : 5;
 
  for(let y=0; y<H; y+=step){
   for(let x=0; x<W; x+=step){
@@ -518,8 +519,8 @@ function getTextMask(lines,type){
 
    if(image[index+3] > 100){
     points.push({
-     x:x+random(-.35,.35),
-     y:y+random(-.35,.35)
+     x:x+random(-.25,.25),
+     y:y+random(-.25,.25)
     });
    }
   }
@@ -540,7 +541,7 @@ function getTextMask(lines,type){
 function makeParticles(points,type){
  particles = [];
 
- const limit = type === "title" ? 3000 : 700;
+ const limit = type === "title" ? 9000 : 700;
 
  const selected = points.length > limit
   ? points.filter((_,i) => i % Math.ceil(points.length/limit) === 0)
@@ -775,6 +776,7 @@ function waitForNoteAdvance(){
   noteAdvance = finish;
 
   noteTimer = setTimeout(finish,NOTE_TOTAL_TIME);
+ });
 }
 
 async function showNote(text,token){
@@ -950,6 +952,7 @@ againButton.addEventListener("click",() => {
 
 </body>
 </html>
+
 
 
 
