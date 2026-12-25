@@ -39,16 +39,22 @@ video {
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+video.active {
+  visibility: visible;
+  opacity: .78;
 }
 
 #lanterns {
   z-index: 0;
-  opacity: .78;
 }
 
 #fireworks {
   z-index: 1;
-  opacity: .78;
   mix-blend-mode: screen;
 }
 
@@ -60,6 +66,43 @@ video {
   z-index: 2;
   pointer-events: none;
 }
+
+#ending {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 20px 12vh;
+  pointer-events: none;
+}
+
+#ending.show {
+  display: flex;
+}
+
+#replay {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 226, 174, .85);
+  background: rgba(20, 15, 27, .72);
+  color: #fff0d0;
+  padding: 15px 34px;
+  border-radius: 40px;
+  font-family: Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(255, 205, 125, .24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: .3s ease;
+}
+
+#replay:active {
+  transform: scale(.94);
+  background: rgba(90, 61, 43, .8);
+}
 </style>
 </head>
 
@@ -67,15 +110,13 @@ video {
 
 <div id="sky">
 
-  <video id="lanterns"
-    autoplay muted loop playsinline>
+  <video id="lanterns" muted loop playsinline preload="auto">
     <source
       src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128658/XRecorder_20261224_05.mp4"
       type="video/mp4">
   </video>
 
-  <video id="fireworks"
-    autoplay muted loop playsinline>
+  <video id="fireworks" muted loop playsinline preload="auto">
     <source
       src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128776/XRecorder_20261224_06.mp4"
       type="video/mp4">
@@ -83,12 +124,21 @@ video {
 
   <canvas id="show"></canvas>
 
+  <div id="ending">
+    <button id="replay">SEE AGAIN</button>
+  </div>
+
 </div>
 
 <script>
 
 const canvas = document.getElementById("show");
 const ctx = canvas.getContext("2d");
+
+const lanternVideo = document.getElementById("lanterns");
+const fireworksVideo = document.getElementById("fireworks");
+const ending = document.getElementById("ending");
+const replayButton = document.getElementById("replay");
 
 let W, H, DPR;
 
@@ -108,9 +158,43 @@ resize();
 window.addEventListener("resize", resize);
 
 
-// ANNIVERSARY NOTES
+// VIDEO CONTROL
+// Only one video is visible and playing at a time.
+
+function activateVideo(video) {
+
+  const other = video === lanternVideo
+    ? fireworksVideo
+    : lanternVideo;
+
+  other.pause();
+  other.classList.remove("active");
+
+  video.classList.add("active");
+
+  if (video.paused) {
+    video.play().catch(() => {});
+  }
+}
+
+function resetVideos() {
+  lanternVideo.pause();
+  fireworksVideo.pause();
+
+  lanternVideo.classList.remove("active");
+  fireworksVideo.classList.remove("active");
+
+  try {
+    lanternVideo.currentTime = 0;
+    fireworksVideo.currentTime = 0;
+  } catch(e) {}
+}
+
+
+// ALL MESSAGES
 
 const messages = [
+
   "HAPPY ANNIVERSARY YOK",
 
   "You made ordinary days a little less ordinary",
@@ -132,6 +216,7 @@ const messages = [
   "Two months looks pretty good on us",
 
   "And the story keeps getting better..."
+
 ];
 
 
@@ -156,9 +241,12 @@ let mode = "forming";
 let timer = 0;
 let launchIndex = 0;
 let launchClock = 0;
+let lastFrame = 0;
+
+let showRunning = true;
 
 
-// CREATE THE LETTER SHAPES
+// CREATE TEXT POINTS
 
 function createTextPoints(text) {
 
@@ -171,8 +259,8 @@ function createTextPoints(text) {
   const isTitle = current === 0;
 
   let fontSize = isTitle
-    ? Math.min(W * 0.12, 52)
-    : Math.min(W * 0.105, 46);
+    ? Math.min(W * 0.105, 48)
+    : Math.min(W * 0.078, 39);
 
   let lines = [];
 
@@ -188,7 +276,7 @@ function createTextPoints(text) {
 
       const test = line ? line + " " + word : word;
 
-      if (o.measureText(test).width > W * 0.92 && line) {
+      if (o.measureText(test).width > W * 0.90 && line) {
         lines.push(line);
         line = word;
       } else {
@@ -202,7 +290,7 @@ function createTextPoints(text) {
 
   wrapText();
 
-  while (lines.length > 3 && fontSize > 22) {
+  while (lines.length > 4 && fontSize > 19) {
     fontSize -= 2;
     wrapText();
   }
@@ -214,7 +302,7 @@ function createTextPoints(text) {
   o.textBaseline = "middle";
   o.fillStyle = "#ffffff";
 
-  const lineHeight = fontSize * 1.48;
+  const lineHeight = fontSize * 1.4;
 
   const startY =
     H / 2 - (lines.length - 1) * lineHeight / 2;
@@ -233,9 +321,9 @@ function createTextPoints(text) {
 
   const points = [];
 
-  for (let y = 0; y < H; y += 2) {
+  for (let y = 0; y < H; y += 3) {
 
-    for (let x = 0; x < W; x += 2) {
+    for (let x = 0; x < W; x += 3) {
 
       const alpha = pixels[(y * W + x) * 4 + 3];
 
@@ -247,7 +335,7 @@ function createTextPoints(text) {
 
   }
 
-  const max = isTitle ? 1700 : 1450;
+  const max = isTitle ? 650 : 600;
 
   if (points.length > max) {
 
@@ -265,7 +353,7 @@ function createTextPoints(text) {
 }
 
 
-// START EACH NEW MESSAGE
+// START A MESSAGE
 
 function startMessage() {
 
@@ -282,19 +370,20 @@ function startMessage() {
 }
 
 
-// LAUNCH GOLDEN ROCKETS
+// LAUNCH ROCKETS
 
 function launchRocket(point) {
 
   const colour =
     gold[Math.floor(Math.random() * gold.length)];
 
-  const startX = point.x + (Math.random() - 0.5) * W * 0.55;
+  const startX =
+    point.x + (Math.random() - 0.5) * W * 0.45;
 
   rockets.push({
 
     x: startX,
-    y: H + 20,
+    y: H + 15,
 
     tx: point.x,
     ty: point.y,
@@ -309,14 +398,14 @@ function launchRocket(point) {
 }
 
 
-// BURST INTO LETTER PARTICLES
+// EXPLODE INTO LETTER PARTICLES
 
 function explode(r) {
 
   particles.push({
 
-    x: r.x,
-    y: r.y,
+    x: r.tx,
+    y: r.ty,
 
     tx: r.tx,
     ty: r.ty,
@@ -326,34 +415,32 @@ function explode(r) {
 
     colour: r.colour,
 
-    life: 150,
-    max: 150,
+    life: 1,
 
-    size: 1.9 + Math.random() * 0.6,
+    size: 1.8 + Math.random() * 0.7,
 
     letter: true
 
   });
 
+  // Small cracker sparks
 
-  // Tiny golden cracker sparks
-
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
 
     const angle = Math.random() * Math.PI * 2;
     const speed = 1 + Math.random() * 2.8;
 
     particles.push({
 
-      x: r.x,
-      y: r.y,
+      x: r.tx,
+      y: r.ty,
 
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
 
       colour: gold[Math.floor(Math.random() * gold.length)],
 
-      life: 35 + Math.random() * 35,
+      life: 40 + Math.random() * 30,
       max: 70,
 
       size: 1 + Math.random(),
@@ -368,7 +455,7 @@ function explode(r) {
 
 // DRAW ROCKETS
 
-function drawRockets() {
+function drawRockets(dt) {
 
   for (let i = rockets.length - 1; i >= 0; i--) {
 
@@ -381,18 +468,18 @@ function drawRockets() {
 
     r.trail.push({ x: r.x, y: r.y });
 
-    if (r.trail.length > 9) {
+    if (r.trail.length > 8) {
       r.trail.shift();
     }
 
     r.trail.forEach((p, j) => {
 
-      ctx.globalAlpha = j / r.trail.length * 0.8;
+      ctx.globalAlpha = j / r.trail.length * 0.75;
 
       ctx.fillStyle = r.colour;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2);
       ctx.fill();
 
     });
@@ -401,23 +488,25 @@ function drawRockets() {
 
     ctx.fillStyle = "#fff8e4";
     ctx.shadowColor = r.colour;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 12;
 
     ctx.beginPath();
-    ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+    ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
 
-    if (distance < r.speed + 2) {
+    const step = r.speed * dt / 16.67;
+
+    if (distance <= step + 2) {
 
       explode(r);
       rockets.splice(i, 1);
 
     } else {
 
-      r.x += dx / distance * r.speed;
-      r.y += dy / distance * r.speed;
+      r.x += dx / distance * step;
+      r.y += dy / distance * step;
 
     }
 
@@ -427,9 +516,9 @@ function drawRockets() {
 }
 
 
-// DRAW LETTERS AND SPARKS
+// DRAW PARTICLES
 
-function drawParticles() {
+function drawParticles(dt) {
 
   for (let i = particles.length - 1; i >= 0; i--) {
 
@@ -437,36 +526,31 @@ function drawParticles() {
 
     if (p.letter) {
 
-      if (mode === "forming" || mode === "holding") {
+      if (mode === "dispersing") {
 
-        p.x += (p.tx - p.x) * 0.24;
-        p.y += (p.ty - p.y) * 0.24;
+        p.vx += (Math.random() - 0.5) * 0.14;
+        p.vy -= 0.025;
 
-      } else {
+        p.x += p.vx * dt / 16.67;
+        p.y += p.vy * dt / 16.67;
 
-        p.vx += (Math.random() - 0.5) * 0.16;
-        p.vy -= 0.04;
-
-        p.x += p.vx;
-        p.y += p.vy;
-
-        p.life--;
+        p.life -= dt / 1500;
 
       }
 
     } else {
 
-      p.x += p.vx;
-      p.y += p.vy;
+      p.x += p.vx * dt / 16.67;
+      p.y += p.vy * dt / 16.67;
 
-      p.vy += 0.025;
+      p.vy += 0.025 * dt / 16.67;
 
-      p.life--;
+      p.life -= dt / 16.67;
 
     }
 
     const alpha = p.letter
-      ? Math.max(0, p.life / p.max)
+      ? Math.max(0, p.life)
       : Math.max(0, p.life / p.max);
 
     const shimmer = 0.78 + Math.random() * 0.22;
@@ -476,7 +560,7 @@ function drawParticles() {
     ctx.fillStyle = p.colour;
     ctx.shadowColor = p.colour;
 
-    ctx.shadowBlur = p.letter ? 15 : 10;
+    ctx.shadowBlur = p.letter ? 9 : 7;
 
     ctx.beginPath();
 
@@ -502,9 +586,9 @@ function drawParticles() {
 }
 
 
-// BACKGROUND GOLDEN GLITTER
+// BACKGROUND GLITTER
 
-const glitter = Array.from({ length: 100 }, () => ({
+const glitter = Array.from({ length: 90 }, () => ({
 
   x: Math.random() * W,
   y: Math.random() * H,
@@ -515,11 +599,11 @@ const glitter = Array.from({ length: 100 }, () => ({
 
 }));
 
-function drawGlitter() {
+function drawGlitter(dt) {
 
   glitter.forEach(g => {
 
-    g.phase += 0.035;
+    g.phase += 0.000035 * dt;
 
     ctx.globalAlpha =
       0.12 + 0.5 * (0.5 + 0.5 * Math.sin(g.phase));
@@ -527,7 +611,7 @@ function drawGlitter() {
     ctx.fillStyle = "#ffe6ac";
 
     ctx.shadowColor = "#ffdb91";
-    ctx.shadowBlur = 9;
+    ctx.shadowBlur = 7;
 
     ctx.beginPath();
 
@@ -548,26 +632,68 @@ function drawGlitter() {
 }
 
 
+// MOVE TO NEXT MESSAGE OR END
+
+function nextMessage() {
+
+  current++;
+
+  // Title finished: switch to lantern video.
+  if (current === 1) {
+    activateVideo(lanternVideo);
+  }
+
+  // All notes finished: switch back to fireworks.
+  if (current >= messages.length) {
+
+    mode = "finale";
+
+    particles = [];
+    rockets = [];
+
+    activateVideo(fireworksVideo);
+
+    ending.classList.add("show");
+
+    return;
+  }
+
+  startMessage();
+}
+
+
 // MAIN ANIMATION
 
-function animate() {
+function animate(timestamp) {
+
+  if (!showRunning) return;
 
   requestAnimationFrame(animate);
 
+  const dt = lastFrame
+    ? Math.min(timestamp - lastFrame, 40)
+    : 16.67;
+
+  lastFrame = timestamp;
+
   ctx.clearRect(0, 0, W, H);
 
-  drawGlitter();
+  drawGlitter(dt);
 
 
   if (mode === "forming") {
 
-    launchClock++;
+    launchClock += dt;
 
-    if (launchClock % 2 === 0) {
+    // Controlled launches prevent lag.
+
+    while (launchClock >= 38 && launchIndex < targets.length) {
+
+      launchClock -= 38;
 
       for (
         let i = 0;
-        i < 16 && launchIndex < targets.length;
+        i < 14 && launchIndex < targets.length;
         i++
       ) {
 
@@ -579,27 +705,36 @@ function animate() {
 
     }
 
-    if (launchIndex >= targets.length && rockets.length === 0) {
+  }
 
-      mode = "holding";
-      timer = 0;
 
-    }
+  drawRockets(dt);
+  drawParticles(dt);
+
+
+  // Wait until every letter particle has arrived.
+
+  if (
+    mode === "forming" &&
+    launchIndex >= targets.length &&
+    rockets.length === 0
+  ) {
+
+    mode = "holding";
+    timer = 0;
 
   }
 
 
-  drawRockets();
-  drawParticles();
-
-
-  // HOLD EACH COMPLETE MESSAGE
+  // Keep every message visible long enough to read.
 
   if (mode === "holding") {
 
-    timer++;
+    timer += dt;
 
-    if (timer > 360) {
+    const holdTime = current === 0 ? 5000 : 4400;
+
+    if (timer >= holdTime) {
 
       mode = "dispersing";
       timer = 0;
@@ -609,23 +744,18 @@ function animate() {
   }
 
 
-  // LET THE LETTERS DISSOLVE
+  // Dissolve the letters before showing the next note.
 
   if (mode === "dispersing") {
 
-    timer++;
+    timer += dt;
 
-    const remaining = particles.filter(p => p.letter).length;
+    const remaining =
+      particles.filter(p => p.letter).length;
 
-    if (remaining < 20 || timer > 180) {
+    if (remaining === 0 || timer >= 1550) {
 
-      current++;
-
-      if (current >= messages.length) {
-        current = 0;
-      }
-
-      startMessage();
+      nextMessage();
 
     }
 
@@ -634,12 +764,42 @@ function animate() {
 }
 
 
-// START THE SHOW
+// REPLAY THE COMPLETE SHOW
 
+function replayShow() {
+
+  ending.classList.remove("show");
+
+  resetVideos();
+
+  current = 0;
+  timer = 0;
+  launchClock = 0;
+  launchIndex = 0;
+  lastFrame = 0;
+
+  particles = [];
+  rockets = [];
+  targets = [];
+
+  mode = "forming";
+
+  activateVideo(fireworksVideo);
+
+  startMessage();
+}
+
+replayButton.addEventListener("click", replayShow);
+
+
+// START
+
+activateVideo(fireworksVideo);
 startMessage();
-animate();
+requestAnimationFrame(animate);
 
 </script>
 
 </body>
 </html>
+
