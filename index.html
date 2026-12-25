@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050403">
 <title>Happy 2 Month Anniversary Yok</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,14 +12,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
+*{
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+}
 
 html,body{
  width:100%;
  height:100%;
  overflow:hidden;
  background:#050403;
- font-family:Georgia,serif;
 }
 
 #stage{
@@ -53,16 +57,21 @@ html,body{
  flex-direction:column;
  align-items:center;
  justify-content:center;
- gap:13px;
- background:radial-gradient(ellipse,#24190e 0%,#090705 65%,#030303 100%);
+ gap:15px;
+ background:radial-gradient(
+  ellipse at center,
+  #281b0d 0%,
+  #100b06 55%,
+  #030303 100%
+ );
  color:#f8e6bd;
  text-align:center;
  transition:opacity 1s ease;
 }
 
-#opening button,#again{
+#begin,#again{
  border:1px solid rgba(235,202,145,.75);
- background:rgba(20,14,8,.65);
+ background:rgba(20,14,8,.72);
  color:#f7dfae;
  padding:15px 30px;
  letter-spacing:3px;
@@ -80,26 +89,69 @@ html,body{
  position:absolute;
  z-index:8;
  left:50%;
- bottom:35px;
+ bottom:34px;
  transform:translateX(-50%);
  display:none;
  white-space:nowrap;
 }
 
-#opening button:active,#again:active{
- transform:scale(.97);
+#tapHint{
+ position:absolute;
+ z-index:4;
+ bottom:8%;
+ left:0;
+ width:100%;
+ text-align:center;
+ color:rgba(255,231,192,.75);
+ font-family:Georgia,serif;
+ font-size:10px;
+ letter-spacing:2px;
+ opacity:0;
+ pointer-events:none;
+ transition:opacity .7s ease;
 }
 
-#again:active{
- transform:translateX(-50%) scale(.97);
+#tapHint.visible{
+ opacity:1;
+}
+
+#noteTapArea{
+ position:absolute;
+ inset:0;
+ z-index:3;
+ display:none;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+
+button{
+ -webkit-tap-highlight-color:transparent;
+}
+
+@media(max-width:480px){
+ #begin,#again{
+  padding:14px 25px;
+ }
+ #tapHint{
+  bottom:7%;
+  font-size:9px;
+ }
 }
 </style>
 </head>
 
 <body>
+
 <div id="stage">
 
- <video id="sceneVideo" playsinline webkit-playsinline muted></video>
+ <video
+  id="sceneVideo"
+  playsinline
+  webkit-playsinline
+  muted
+  preload="auto">
+ </video>
+
  <canvas id="particles"></canvas>
 
  <div id="opening">
@@ -107,19 +159,19 @@ html,body{
   <small>Turn your sound on for the full experience.</small>
  </div>
 
+ <div id="noteTapArea" aria-label="Tap anywhere to continue">
+  <div id="tapHint">Tap anywhere to continue</div>
+ </div>
+
  <button id="again">SEE AGAIN</button>
+
 </div>
 
 <script>
 (() => {
 "use strict";
 
-const video = document.getElementById("sceneVideo");
-const canvas = document.getElementById("particles");
-const ctx = canvas.getContext("2d",{alpha:true});
-const opening = document.getElementById("opening");
-const beginButton = document.getElementById("begin");
-const againButton = document.getElementById("again");
+/* ================= CONFIG ================= */
 
 const FIREWORKS =
 "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128776/XRecorder_20261224_06.mp4";
@@ -127,87 +179,141 @@ const FIREWORKS =
 const LANTERNS =
 "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128658/XRecorder_20261224_05.mp4";
 
-const NOTES = [
-"You made ordinary days a little less ordinary",
-"Two months, a hundred silly conversations",
-"Somehow, there's always something new to laugh about",
-"A little chaos, a little madness, a lot of memories",
-"I hope we never run out of things to tell each other",
-"Not every moment needs a reason to be special",
-"Our own little corner of the universe",
-"More late-night talks and stupid little jokes",
-"Two months looks pretty good on us",
-"And the story keeps getting better..."
+const TITLE_LINES = [
+ "Happy 2 Month",
+ "Anniversary Yok"
 ];
 
-const TITLE = ["Happy 2 Month","Anniversary Yok"];
+const NOTES = [
+ "You made ordinary days a little less ordinary",
+ "Two months, a hundred silly conversations",
+ "Somehow, there's always something new to laugh about",
+ "A little chaos, a little madness, a lot of memories",
+ "I hope we never run out of things to tell each other",
+ "Not every moment needs a reason to be special",
+ "Our own little corner of the universe",
+ "More late-night talks and stupid little jokes",
+ "Two months looks pretty good on us",
+ "And the story keeps getting better..."
+];
 
-let W=0,H=0,DPR=1;
-let particles=[];
-let sparkles=[];
-let running=false;
-let phase="opening";
-let animationFrame=0;
-let audioContext=null;
-let crackerTimer=null;
-let currentText=null;
-let sceneToken=0;
+const TITLE_HOLD = 8500;
+const NOTE_TOTAL_TIME = 11000;
+const NOTE_ASSEMBLY_TIME = 2700;
+const NOTE_FADE_TIME = 500;
 
-const random=(a,b)=>Math.random()*(b-a)+a;
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+/* ================= ELEMENTS ================= */
+
+const video = document.getElementById("sceneVideo");
+const canvas = document.getElementById("particles");
+const ctx = canvas.getContext("2d", {alpha:true});
+
+const opening = document.getElementById("opening");
+const beginButton = document.getElementById("begin");
+const againButton = document.getElementById("again");
+const noteTapArea = document.getElementById("noteTapArea");
+const tapHint = document.getElementById("tapHint");
+
+/* ================= STATE ================= */
+
+let W = 0;
+let H = 0;
+let DPR = 1;
+
+let particles = [];
+let sparkles = [];
+
+let phase = "opening";
+let running = false;
+let frameId = 0;
+let animationStart = 0;
+
+let currentText = null;
+
+let audioContext = null;
+let crackerTimer = null;
+
+let noteAdvance = null;
+let noteTimer = null;
+let fadeStartedAt = 0;
+
+let sceneToken = 0;
+let experienceToken = 0;
+
+/* ================= SIZE ================= */
 
 function resize(){
- DPR=Math.min(window.devicePixelRatio||1,1.5);
- W=window.innerWidth;
- H=window.innerHeight;
+ DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
- canvas.width=Math.round(W*DPR);
- canvas.height=Math.round(H*DPR);
- canvas.style.width=W+"px";
- canvas.style.height=H+"px";
- ctx.setTransform(DPR,0,0,DPR,0,0);
+ W = window.innerWidth;
+ H = window.innerHeight;
+
+ canvas.width = Math.round(W * DPR);
+ canvas.height = Math.round(H * DPR);
+
+ canvas.style.width = W + "px";
+ canvas.style.height = H + "px";
+
+ ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
-window.addEventListener("resize",resize);
+
+window.addEventListener("resize", resize);
 resize();
 
-/* ---------------- SOUND: GENERATED FIRECRACKERS ---------------- */
+const random = (a,b) => Math.random() * (b-a) + a;
+
+function wait(ms){
+ return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/* ================= AUDIO ================= */
 
 function initAudio(){
  if(!audioContext){
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(AC) audioContext=new AC();
+  const AC = window.AudioContext || window.webkitAudioContext;
+
+  if(AC){
+   audioContext = new AC();
+  }
  }
- if(audioContext && audioContext.state==="suspended"){
-  audioContext.resume().catch(()=>{});
+
+ if(audioContext && audioContext.state === "suspended"){
+  audioContext.resume().catch(() => {});
  }
 }
 
 function makeCrack(){
- if(!audioContext || audioContext.state!=="running")return;
+ if(!audioContext || audioContext.state !== "running") return;
 
- const ac=audioContext;
- const now=ac.currentTime;
+ const ac = audioContext;
+ const now = ac.currentTime;
 
  // Sharp firecracker snap
- const length=Math.floor(ac.sampleRate*.19);
- const buffer=ac.createBuffer(1,length,ac.sampleRate);
- const data=buffer.getChannelData(0);
+ const length = Math.floor(ac.sampleRate * .19);
+ const buffer = ac.createBuffer(1, length, ac.sampleRate);
+ const data = buffer.getChannelData(0);
 
- for(let i=0;i<length;i++){
-  data[i]=(Math.random()*2-1)*Math.pow(1-i/length,2.4);
+ for(let i=0; i<length; i++){
+  data[i] = (Math.random()*2-1) *
+   Math.pow(1-i/length, 2.4);
  }
 
- const noise=ac.createBufferSource();
- noise.buffer=buffer;
+ const noise = ac.createBufferSource();
+ noise.buffer = buffer;
 
- const filter=ac.createBiquadFilter();
- filter.type="highpass";
- filter.frequency.value=random(650,1250);
+ const filter = ac.createBiquadFilter();
+ filter.type = "highpass";
+ filter.frequency.value = random(650,1250);
 
- const snap=ac.createGain();
- snap.gain.setValueAtTime(.0001,now);
- snap.gain.exponentialRampToValueAtTime(random(.35,.65),now+.006);
- snap.gain.exponentialRampToValueAtTime(.0001,now+.19);
+ const snap = ac.createGain();
+
+ snap.gain.setValueAtTime(.0001, now);
+ snap.gain.exponentialRampToValueAtTime(
+  random(.35,.65), now+.006
+ );
+ snap.gain.exponentialRampToValueAtTime(
+  .0001, now+.19
+ );
 
  noise.connect(filter);
  filter.connect(snap);
@@ -216,37 +322,41 @@ function makeCrack(){
  noise.start(now);
  noise.stop(now+.2);
 
- // Short low explosive boom
- const osc=ac.createOscillator();
- const boom=ac.createGain();
+ // Low firecracker boom
+ const osc = ac.createOscillator();
+ const boom = ac.createGain();
 
- osc.type="sine";
- osc.frequency.setValueAtTime(random(75,105),now);
- osc.frequency.exponentialRampToValueAtTime(35,now+.22);
+ osc.type = "sine";
+ osc.frequency.setValueAtTime(random(75,105), now);
+ osc.frequency.exponentialRampToValueAtTime(35, now+.22);
 
- boom.gain.setValueAtTime(.0001,now);
- boom.gain.exponentialRampToValueAtTime(.24,now+.012);
- boom.gain.exponentialRampToValueAtTime(.0001,now+.27);
+ boom.gain.setValueAtTime(.0001, now);
+ boom.gain.exponentialRampToValueAtTime(.24, now+.012);
+ boom.gain.exponentialRampToValueAtTime(.0001, now+.27);
 
  osc.connect(boom);
  boom.connect(ac.destination);
+
  osc.start(now);
  osc.stop(now+.29);
 }
 
 function crackerBurst(){
  makeCrack();
- setTimeout(()=>makeCrack(),random(65,115));
- setTimeout(()=>makeCrack(),random(145,230));
+
+ setTimeout(() => makeCrack(), random(65,115));
+ setTimeout(() => makeCrack(), random(145,230));
 }
 
 function startCrackers(){
  stopCrackers();
- if(!audioContext)return;
+
+ if(!audioContext) return;
 
  crackerBurst();
- crackerTimer=setInterval(()=>{
-  if(phase==="intro" || phase==="finale"){
+
+ crackerTimer = setInterval(() => {
+  if(phase === "intro" || phase === "finale"){
    crackerBurst();
   }else{
    stopCrackers();
@@ -257,329 +367,590 @@ function startCrackers(){
 function stopCrackers(){
  if(crackerTimer){
   clearInterval(crackerTimer);
-  crackerTimer=null;
+  crackerTimer = null;
  }
 }
 
-/* ---------------- VIDEO ---------------- */
+/* ================= VIDEO ================= */
 
-async function playVideo(url){
- const token=++sceneToken;
+async function playVideo(url, token){
+ const localSceneToken = ++sceneToken;
 
  video.pause();
- video.muted=true;
- video.loop=true;
- video.src=url;
+ video.muted = true;
+ video.src = url;
  video.load();
 
- await new Promise(resolve=>{
-  let finished=false;
+ await new Promise(resolve => {
+  let completed = false;
 
-  const done=()=>{
-   if(finished)return;
-   finished=true;
-   video.removeEventListener("canplay",done);
+  const finish = () => {
+   if(completed) return;
+
+   completed = true;
+   video.removeEventListener("canplay", finish);
+   video.removeEventListener("error", finish);
+
    resolve();
   };
 
-  video.addEventListener("canplay",done,{once:true});
-  setTimeout(done,3500);
+  video.addEventListener("canplay", finish, {once:true});
+  video.addEventListener("error", finish, {once:true});
+
+  setTimeout(finish,5000);
  });
 
- if(token!==sceneToken)return;
+ if(localSceneToken !== sceneToken || token !== experienceToken){
+  return;
+ }
 
  try{
   await video.play();
- }catch(e){
-  console.log("Video playback:",e);
+ }catch(error){
+  console.log("Video playback:", error);
  }
 }
 
-/* ---------------- PARTICLE TEXT ---------------- */
+/* ================= TEXT MASK ================= */
 
 function wrapText(text,font,maxWidth){
- ctx.font=font;
- const words=text.split(" ");
- const lines=[];
- let line="";
+ ctx.font = font;
+
+ const words = text.split(" ");
+ const lines = [];
+ let line = "";
 
  for(const word of words){
-  const test=line?line+" "+word:word;
+  const test = line ? line + " " + word : word;
 
-  if(ctx.measureText(test).width>maxWidth && line){
+  if(ctx.measureText(test).width > maxWidth && line){
    lines.push(line);
-   line=word;
+   line = word;
   }else{
-   line=test;
+   line = test;
   }
  }
- if(line)lines.push(line);
+
+ if(line) lines.push(line);
+
  return lines;
 }
 
-function createTextMask(lines,type){
- const off=document.createElement("canvas");
- off.width=Math.round(W);
- off.height=Math.round(H);
+function getTextMask(lines,type){
+ const off = document.createElement("canvas");
 
- const c=off.getContext("2d");
+ off.width = W;
+ off.height = H;
+
+ const c = off.getContext("2d");
+
  c.clearRect(0,0,W,H);
- c.textAlign="center";
- c.textBaseline="middle";
+ c.textAlign = "center";
+ c.textBaseline = "middle";
 
  let fontSize;
  let fontWeight;
 
- if(type==="title"){
-  fontSize=Math.min(W*.115,76);
-  fontWeight=700;
+ if(type === "title"){
+  fontSize = Math.min(W*.115,76);
+  fontWeight = 700;
  }else{
-  fontSize=Math.min(W*.078,45);
-  fontWeight=600;
+  fontSize = Math.min(W*.078,45);
+  fontWeight = 600;
  }
 
- const maxWidth=W*.90;
+ const maxWidth = W*.90;
 
- if(type==="note"){
-  let font=`${fontWeight} ${fontSize}px "Dancing Script"`;
-  let wrapped=wrapText(lines[0],font,maxWidth);
+ if(type === "note"){
+  let font = `${fontWeight} ${fontSize}px "Dancing Script"`;
+  let wrapped = wrapText(lines[0],font,maxWidth);
 
-  while(wrapped.length>2 && fontSize>25){
-   fontSize-=2;
-   font=`${fontWeight} ${fontSize}px "Dancing Script"`;
-   wrapped=wrapText(lines[0],font,maxWidth);
+  while(wrapped.length > 2 && fontSize > 24){
+   fontSize -= 2;
+   font = `${fontWeight} ${fontSize}px "Dancing Script"`;
+   wrapped = wrapText(lines[0],font,maxWidth);
   }
-  lines=wrapped;
+
+  lines = wrapped;
  }
 
- let font=`${fontWeight} ${fontSize}px "Dancing Script"`;
- c.font=font;
+ let font = `${fontWeight} ${fontSize}px "Dancing Script"`;
+ c.font = font;
 
- while(lines.some(line=>c.measureText(line).width>maxWidth) && fontSize>23){
-  fontSize-=2;
-  font=`${fontWeight} ${fontSize}px "Dancing Script"`;
-  c.font=font;
+ while(
+  lines.some(line => c.measureText(line).width > maxWidth) &&
+  fontSize > 23
+ ){
+  fontSize -= 2;
+  font = `${fontWeight} ${fontSize}px "Dancing Script"`;
+  c.font = font;
  }
 
- const lineHeight=fontSize*(type==="title"?1.22:1.32);
- const totalHeight=lineHeight*lines.length;
- const startY=H/2-totalHeight/2+lineHeight/2;
+ const lineHeight = fontSize * (type === "title" ? 1.22 : 1.32);
+ const totalHeight = lineHeight * lines.length;
+ const startY = H/2 - totalHeight/2 + lineHeight/2;
 
- c.fillStyle="#fff";
- lines.forEach((line,i)=>{
-  c.fillText(line,W/2,startY+i*lineHeight);
+ c.fillStyle = "#fff";
+
+ lines.forEach((line,i) => {
+  const y = startY + i*lineHeight;
+
+  if(type === "title"){
+   // Slightly thicken the particle mask.
+   c.lineWidth = 1.5;
+   c.lineJoin = "round";
+   c.strokeStyle = "#fff";
+   c.strokeText(line,W/2,y);
+  }
+
+  c.fillText(line,W/2,y);
  });
 
- const image=c.getImageData(0,0,W,H).data;
- const points=[];
- const step=type==="title"?3:5.5;
+ const image = c.getImageData(0,0,W,H).data;
+ const points = [];
 
- for(let y=0;y<H;y+=step){
-  for(let x=0;x<W;x+=step){
-   const index=(Math.floor(y)*W+Math.floor(x))*4;
-   if(image[index+3]>100){
-    points.push({x:x+random(-.5,.5),y:y+random(-.5,.5)});
+ // Dense sampling for the dotted anniversary title.
+ const step = type === "title" ? 2.4 : 5;
+
+ for(let y=0; y<H; y+=step){
+  for(let x=0; x<W; x+=step){
+   const index = (Math.floor(y)*W + Math.floor(x))*4;
+
+   if(image[index+3] > 100){
+    points.push({
+     x:x+random(-.35,.35),
+     y:y+random(-.35,.35)
+    });
    }
   }
  }
 
- return {points,lines,fontSize,lineHeight,startY,type};
+ return {
+  points,
+  lines,
+  fontSize,
+  lineHeight,
+  startY,
+  type
+ };
 }
 
-function makeParticles(targets,type){
- particles=[];
- const max=type==="title"?1800:650;
- const selected=targets.length>max
-  ?targets.filter((_,i)=>i%Math.ceil(targets.length/max)===0)
-  :targets;
+/* ================= PARTICLES ================= */
+
+function makeParticles(points,type){
+ particles = [];
+
+ const limit = type === "title" ? 3000 : 700;
+
+ const selected = points.length > limit
+  ? points.filter((_,i) => i % Math.ceil(points.length/limit) === 0)
+  : points;
 
  for(const point of selected){
+  const angle = random(0,Math.PI*2);
+  const distance = random(70,Math.max(W,H)*.55);
+
   particles.push({
-   x:random(W*.15,W*.85),
-   y:random(H*.15,H*.85),
+   x:W/2 + Math.cos(angle)*distance,
+   y:H/2 + Math.sin(angle)*distance,
    tx:point.x,
    ty:point.y,
-   size:type==="title"?random(1.05,1.85):random(.65,1.15),
-   alpha:random(.55,1),
-   delay:random(0,420)
+   size:type === "title" ? random(1.15,1.9) : random(.7,1.15),
+   alpha:random(.65,1),
+   delay:random(0,450)
   });
  }
 }
 
-function drawSolidText(){
- if(!currentText)return;
+/* ================= SPARKLES ================= */
 
- const t=currentText;
+function addSparkles(){
+ if(sparkles.length < 55){
+  sparkles.push({
+   x:random(W*.12,W*.88),
+   y:random(H*.2,H*.8),
+   size:random(.5,1.5),
+   life:random(35,75)
+  });
+ }
+
+ for(let i=sparkles.length-1; i>=0; i--){
+  const s = sparkles[i];
+
+  s.life--;
+
+  const alpha = Math.min(1,s.life/18)*.75;
+
+  ctx.fillStyle = `rgba(255,225,170,${alpha})`;
+
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+  ctx.fill();
+
+  if(s.life <= 0){
+   sparkles.splice(i,1);
+  }
+ }
+}
+
+/* ================= SOLID NOTE TEXT ================= */
+
+function drawSolidNote(){
+ if(!currentText || currentText.type !== "note") return;
+
+ const t = currentText;
+
  ctx.save();
- ctx.textAlign="center";
- ctx.textBaseline="middle";
- ctx.font=`${t.type==="title"?700:600} ${t.fontSize}px "Dancing Script"`;
 
- const gradient=ctx.createLinearGradient(0,H*.35,0,H*.68);
+ ctx.textAlign = "center";
+ ctx.textBaseline = "middle";
+ ctx.font = `600 ${t.fontSize}px "Dancing Script"`;
+
+ const gradient = ctx.createLinearGradient(
+  0,H*.35,0,H*.68
+ );
+
  gradient.addColorStop(0,"#fff9e9");
- gradient.addColorStop(.42,"#f6d99c");
- gradient.addColorStop(1,"#c99a4c");
+ gradient.addColorStop(.45,"#f6d99c");
+ gradient.addColorStop(1,"#d1a45d");
 
- ctx.shadowColor="rgba(255,211,139,.7)";
- ctx.shadowBlur=t.type==="title"?17:11;
- ctx.fillStyle=gradient;
+ ctx.shadowColor = "rgba(255,211,139,.8)";
+ ctx.shadowBlur = 12;
+ ctx.fillStyle = gradient;
 
- t.lines.forEach((line,i)=>{
-  ctx.fillText(line,W/2,t.startY+i*t.lineHeight);
+ t.lines.forEach((line,i) => {
+  ctx.fillText(
+   line,
+   W/2,
+   t.startY+i*t.lineHeight
+  );
  });
 
  ctx.restore();
 }
 
-function addSparkles(){
- if(sparkles.length<45){
-  sparkles.push({
-   x:random(W*.12,W*.88),
-   y:random(H*.2,H*.8),
-   size:random(.5,1.6),
-   life:random(35,80)
-  });
- }
-
- for(let i=sparkles.length-1;i>=0;i--){
-  const s=sparkles[i];
-  s.life--;
-
-  const alpha=Math.min(1,s.life/18)*.75;
-  ctx.fillStyle=`rgba(255,225,170,${alpha})`;
-  ctx.beginPath();
-  ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
-  ctx.fill();
-
-  if(s.life<=0)sparkles.splice(i,1);
- }
-}
-
-let animationStart=0;
+/* ================= RENDER ================= */
 
 function render(){
- if(!running)return;
+ if(!running) return;
 
- animationFrame=requestAnimationFrame(render);
+ frameId = requestAnimationFrame(render);
+
  ctx.clearRect(0,0,W,H);
 
- const elapsed=performance.now()-animationStart;
+ const elapsed = performance.now()-animationStart;
 
- for(const p of particles){
-  const progress=Math.max(0,Math.min(1,(elapsed-p.delay)/1550));
-  const ease=1-Math.pow(1-progress,3);
+ let fadeAlpha = 1;
 
-  p.x+=(p.tx-p.x)*Math.max(.025,ease*.13);
-  p.y+=(p.ty-p.y)*Math.max(.025,ease*.13);
-
-  const alpha=.45+progress*.55;
-  ctx.fillStyle=`rgba(255,220,158,${alpha*p.alpha})`;
-  ctx.beginPath();
-  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-  ctx.fill();
+ if(fadeStartedAt){
+  fadeAlpha = Math.max(
+   0,
+   1-(performance.now()-fadeStartedAt)/NOTE_FADE_TIME
+  );
  }
 
- if(elapsed>2100){
-  drawSolidText();
+ ctx.save();
+ ctx.globalAlpha = fadeAlpha;
+
+ // Title always remains dotted.
+ // Note particles disappear after assembly.
+ const showParticles =
+  !currentText ||
+  currentText.type === "title" ||
+  elapsed <= NOTE_ASSEMBLY_TIME;
+
+ if(showParticles){
+  for(const p of particles){
+   const progress = Math.max(
+    0,
+    Math.min(1,(elapsed-p.delay)/NOTE_ASSEMBLY_TIME)
+   );
+
+   const ease = 1-Math.pow(1-progress,3);
+
+   p.x += (p.tx-p.x)*Math.max(.025,ease*.14);
+   p.y += (p.ty-p.y)*Math.max(.025,ease*.14);
+
+   const alpha = .55+progress*.45;
+
+   ctx.fillStyle =
+    `rgba(255,220,158,${alpha*p.alpha})`;
+
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+   ctx.fill();
+  }
+ }
+
+ if(
+  currentText &&
+  currentText.type === "note" &&
+  elapsed > NOTE_ASSEMBLY_TIME
+ ){
+  drawSolidNote();
   addSparkles();
  }
+
+ ctx.restore();
+}
+
+function startRender(){
+ running = true;
+ animationStart = performance.now();
+ fadeStartedAt = 0;
+
+ cancelAnimationFrame(frameId);
+ render();
 }
 
 function stopRender(){
- running=false;
- cancelAnimationFrame(animationFrame);
+ running = false;
+
+ cancelAnimationFrame(frameId);
+
  ctx.clearRect(0,0,W,H);
- particles=[];
- sparkles=[];
+
+ particles = [];
+ sparkles = [];
+ currentText = null;
+ fadeStartedAt = 0;
 }
 
-async function showText(lines,type){
+/* ================= SHOW TITLE ================= */
+
+async function showTitle(token){
  stopRender();
 
  await document.fonts.ready;
 
- const mask=createTextMask(lines,type);
- makeParticles(mask.points,type);
- currentText=mask;
+ if(token !== experienceToken) return;
 
- animationStart=performance.now();
- running=true;
- render();
+ const mask = getTextMask([...TITLE_LINES],"title");
 
- // Give particles time to join and then let the solid lettering hold.
- await wait(type==="title"?6500:3000);
+ currentText = mask;
+ makeParticles(mask.points,"title");
+
+ startRender();
+
+ // The title stays dotted throughout.
+ await wait(TITLE_HOLD);
 }
 
-function clearText(){
+/* ================= NOTES ================= */
+
+function showTapHint(){
+ noteTapArea.style.display = "block";
+
+ requestAnimationFrame(() => {
+  tapHint.classList.add("visible");
+ });
+}
+
+function hideTapHint(){
+ tapHint.classList.remove("visible");
+
+ setTimeout(() => {
+  noteTapArea.style.display = "none";
+ },450);
+}
+
+function waitForNoteAdvance(){
+ return new Promise(resolve => {
+  let completed = false;
+
+  const finish = () => {
+   if(completed) return;
+
+   completed = true;
+
+   if(noteTimer){
+    clearTimeout(noteTimer);
+    noteTimer = null;
+   }
+
+   noteAdvance = null;
+   resolve();
+  };
+
+  noteAdvance = finish;
+
+  noteTimer = setTimeout(finish,NOTE_TOTAL_TIME);
+}
+
+async function showNote(text,token){
  stopRender();
- currentText=null;
+
+ await document.fonts.ready;
+
+ if(token !== experienceToken) return;
+
+ const mask = getTextMask([text],"note");
+
+ currentText = mask;
+ makeParticles(mask.points,"note");
+
+ startRender();
+ showTapHint();
+
+ // Tap to advance, or automatic advance after 11 seconds.
+ await waitForNoteAdvance();
+
+ if(token !== experienceToken) return;
+
+ // Fade the current note without fighting the render loop.
+ fadeStartedAt = performance.now();
+
+ await wait(NOTE_FADE_TIME);
+
+ if(token !== experienceToken) return;
+
+ hideTapHint();
+ stopRender();
+
+ await wait(350);
 }
 
-/* ---------------- FULL EXPERIENCE ---------------- */
+async function showNotes(token){
+ phase = "notes";
 
-async function startExperience(){
- againButton.style.display="none";
- opening.style.opacity="0";
- opening.style.pointerEvents="none";
+ for(let i=0; i<NOTES.length; i++){
+  if(token !== experienceToken) return;
+
+  await showNote(NOTES[i],token);
+ }
+}
+
+/* ================= TAP NAVIGATION ================= */
+
+noteTapArea.addEventListener("click",() => {
+ if(phase !== "notes") return;
+ if(!noteAdvance) return;
+
+ const advance = noteAdvance;
+ noteAdvance = null;
+
+ advance();
+});
+
+/* ================= FULL EXPERIENCE ================= */
+
+async function startExperience(token){
+ stopCrackers();
+ stopRender();
+
+ sceneToken++;
+
+ againButton.style.display = "none";
+ noteTapArea.style.display = "none";
+ tapHint.classList.remove("visible");
+
+ phase = "starting";
+
+ opening.style.display = "flex";
+ opening.style.opacity = "0";
+ opening.style.pointerEvents = "none";
+
+ await wait(850);
+
+ if(token !== experienceToken) return;
+
+ opening.style.display = "none";
+
+ // INTRO FIREWORKS
+ phase = "intro";
+
+ await playVideo(FIREWORKS,token);
+
+ if(token !== experienceToken) return;
+
+ startCrackers();
+
+ await showTitle(token);
+
+ if(token !== experienceToken) return;
+
+ stopCrackers();
+ stopRender();
+
+ // LANTERNS
+ phase = "lanterns";
+
+ await playVideo(LANTERNS,token);
+
+ if(token !== experienceToken) return;
+
+ // TEN NOTES
+ await showNotes(token);
+
+ if(token !== experienceToken) return;
+
+ stopRender();
+
+ // FINALE FIREWORKS
+ phase = "finale";
+
+ await playVideo(FIREWORKS,token);
+
+ if(token !== experienceToken) return;
+
+ startCrackers();
+
+ await showTitle(token);
+
+ if(token !== experienceToken) return;
+
+ stopCrackers();
+
+ phase = "finished";
+
+ againButton.style.display = "block";
+}
+
+/* ================= START BUTTON ================= */
+
+beginButton.addEventListener("click",() => {
+ if(phase !== "opening") return;
 
  initAudio();
 
- await wait(850);
- opening.style.display="none";
+ const token = ++experienceToken;
+ phase = "starting";
 
- // INTRO: fireworks + generated firecracker sound
- phase="intro";
- await playVideo(FIREWORKS);
- startCrackers();
-
- await showText(TITLE,"title");
- stopCrackers();
- clearText();
-
- // LANTERNS: one continuous video for all notes
- phase="lanterns";
- await playVideo(LANTERNS);
-
- for(let i=0;i<NOTES.length;i++){
-  await showText([NOTES[i]],"note");
-  clearText();
-  await wait(350);
- }
-
- // FINALE: fireworks + same title + generated sound
- phase="finale";
- await playVideo(FIREWORKS);
- startCrackers();
-
- await showText(TITLE,"title");
-
- stopCrackers();
- phase="finished";
-
- againButton.style.display="block";
-}
-
-beginButton.addEventListener("click",()=>{
- if(phase!=="opening")return;
- phase="starting";
- startExperience();
+ startExperience(token);
 });
 
-againButton.addEventListener("click",()=>{
- if(phase==="starting")return;
+/* ================= REPLAY ================= */
+
+againButton.addEventListener("click",() => {
+ if(phase !== "finished") return;
 
  stopCrackers();
- clearText();
  stopRender();
 
- phase="starting";
- startExperience();
+ if(noteAdvance){
+  const advance = noteAdvance;
+  noteAdvance = null;
+  advance();
+ }
+
+ if(noteTimer){
+  clearTimeout(noteTimer);
+  noteTimer = null;
+ }
+
+ const token = ++experienceToken;
+
+ phase = "starting";
+
+ startExperience(token);
 });
 
 })();
 </script>
+
 </body>
 </html>
+
 
 
 
