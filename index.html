@@ -7,96 +7,101 @@
 <meta name="theme-color" content="#080711">
 <title>Happy 2 Month Anniversary Yok</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-
-html,body{
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  background:#080711;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-#sky{
-  position:fixed;
-  inset:0;
-  overflow:hidden;
-  background:radial-gradient(ellipse at 50% 70%,#30283b,#171321 48%,#070711);
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080711;
 }
 
-video{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  pointer-events:none;
-  visibility:hidden;
-  opacity:0;
-  transition:opacity .7s ease;
+#sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%, #33283b 0%, #171321 48%, #070711 100%);
 }
 
-video.active{
-  visibility:visible;
-  opacity:.78;
+#backgroundVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: .82;
+  pointer-events: none;
+  background: #080711;
 }
 
-#lanterns{z-index:0}
-#fireworks{z-index:1;mix-blend-mode:screen}
-
-#show{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  z-index:2;
-  pointer-events:none;
+#show {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
 
-#ending{
-  position:absolute;
-  inset:0;
-  z-index:3;
-  display:none;
-  align-items:flex-end;
-  justify-content:center;
-  padding:0 20px 12vh;
-  pointer-events:none;
+#ending {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 20px 11vh;
+  pointer-events: none;
 }
 
-#ending.show{display:flex}
-
-#replay{
-  pointer-events:auto;
-  border:1px solid rgba(255,226,174,.9);
-  background:rgba(20,15,27,.78);
-  color:#fff0d0;
-  padding:15px 36px;
-  border-radius:40px;
-  font-family:Georgia,serif;
-  font-size:14px;
-  letter-spacing:4px;
-  cursor:pointer;
-  box-shadow:0 0 28px rgba(255,205,125,.3);
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
+#ending.show {
+  display: flex;
 }
 
-#replay:active{transform:scale(.95)}
+#replay {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 226, 174, .9);
+  background: rgba(20, 15, 27, .72);
+  color: #fff0d0;
+  padding: 15px 34px;
+  border-radius: 40px;
+  font-family: Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(255, 205, 125, .3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
 
+#replay:active {
+  transform: scale(.95);
+}
 </style>
 </head>
 
 <body>
 <div id="sky">
 
-  <video id="lanterns" muted loop playsinline preload="none">
-    <source src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128658/XRecorder_20261224_05.mp4" type="video/mp4">
-  </video>
-
-  <video id="fireworks" muted loop playsinline preload="none">
-    <source src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128776/XRecorder_20261224_06.mp4" type="video/mp4">
-  </video>
+  <video
+    id="backgroundVideo"
+    muted
+    loop
+    playsinline
+    webkit-playsinline
+    preload="metadata"
+    autoplay
+  ></video>
 
   <canvas id="show"></canvas>
 
@@ -107,448 +112,786 @@ video.active{
 </div>
 
 <script>
-const canvas=document.getElementById("show");
-const ctx=canvas.getContext("2d");
-const lanternVideo=document.getElementById("lanterns");
-const fireworksVideo=document.getElementById("fireworks");
-const ending=document.getElementById("ending");
-const replayButton=document.getElementById("replay");
 
-let W,H,DPR;
+/* =====================================
+   VIDEO SOURCES
+===================================== */
 
-function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,1.5);
-  W=window.innerWidth;
-  H=window.innerHeight;
-  canvas.width=W*DPR;
-  canvas.height=H*DPR;
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-}
-resize();
-window.addEventListener("resize",()=>{
-  resize();
-  if(mode!=="finale") startMessage();
-});
+const FIREWORKS_VIDEO =
+"https://res.cloudinary.com/uvsqmeew/video/upload/v1798128776/XRecorder_20261224_06.mp4";
 
-/* VIDEO PLAYBACK */
+const LANTERN_VIDEO =
+"https://res.cloudinary.com/uvsqmeew/video/upload/v1798128658/XRecorder_20261224_05.mp4";
 
-let activeVideo=null;
-let videoCheck=null;
-let lastVideoTime=0;
-let stuckSince=0;
+const video = document.getElementById("backgroundVideo");
 
-function activateVideo(video){
-  if(activeVideo===video && video.classList.contains("active")){
-    if(video.paused) video.play().catch(()=>{});
+let activeVideo = "";
+
+function changeVideo(url) {
+  if (activeVideo === url) {
+    if (video.paused) video.play().catch(() => {});
     return;
   }
 
-  [lanternVideo,fireworksVideo].forEach(v=>{
-    if(v!==video){
-      v.pause();
-      v.classList.remove("active");
-    }
-  });
-
-  activeVideo=video;
-  video.classList.add("active");
-
-  if(video.readyState===0) video.load();
-
-  video.play().catch(()=>{
-    // Playback can be retried by the recovery check.
-  });
-
-  lastVideoTime=video.currentTime;
-  stuckSince=Date.now();
+  activeVideo = url;
+  video.pause();
+  video.src = url;
+  video.load();
+  video.play().catch(() => {});
 }
 
-function recoverVideo(){
-  const v=activeVideo;
-  if(!v || document.hidden) return;
+/* Playback recovery attempt */
 
-  if(v.paused){
-    v.play().catch(()=>{});
+let previousVideoTime = -1;
+let stuckChecks = 0;
+let recovering = false;
+
+setInterval(() => {
+  if (!activeVideo || document.hidden || recovering) return;
+
+  if (video.paused || video.ended) {
+    video.play().catch(() => {});
     return;
   }
 
-  const now=Date.now();
+  const now = video.currentTime;
 
-  if(Math.abs(v.currentTime-lastVideoTime)>.15){
-    lastVideoTime=v.currentTime;
-    stuckSince=now;
-    return;
+  if (Math.abs(now - previousVideoTime) < 0.04) {
+    stuckChecks++;
+  } else {
+    stuckChecks = 0;
   }
 
-  if(now-stuckSince>5000){
-    stuckSince=now;
+  previousVideoTime = now;
 
-    if(v.readyState<2){
-      v.load();
-      v.play().catch(()=>{});
-    }else{
-      const position=v.currentTime;
-      try{
-        v.currentTime=Math.max(0,position-.2);
-      }catch(e){}
-      v.play().catch(()=>{});
-    }
-  }
-}
+  if (stuckChecks >= 3) {
+    recovering = true;
+    stuckChecks = 0;
 
-setInterval(recoverVideo,2000);
+    const savedUrl = activeVideo;
+    const savedTime = video.currentTime;
 
-document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden && activeVideo){
-    activeVideo.play().catch(()=>{});
-  }
-});
+    video.pause();
 
-[lanternVideo,fireworksVideo].forEach(v=>{
-  v.addEventListener("waiting",()=>{
-    stuckSince=Date.now();
-  });
-  v.addEventListener("stalled",()=>{
-    stuckSince=Date.now();
-  });
-  v.addEventListener("error",()=>{
-    setTimeout(()=>{
-      if(activeVideo===v){
-        v.load();
-        v.play().catch(()=>{});
+    setTimeout(() => {
+      if (activeVideo === savedUrl) {
+        try {
+          video.currentTime = Math.max(0, savedTime - 0.3);
+        } catch(e) {}
+
+        video.play().catch(() => {});
       }
-    },1200);
-  });
+
+      setTimeout(() => {
+        recovering = false;
+        previousVideoTime = -1;
+      }, 2500);
+
+    }, 500);
+  }
+}, 3000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && activeVideo) {
+    video.play().catch(() => {});
+  }
 });
 
-/* MESSAGES */
 
-const messages=[
-  "Happy 2 Month Anniversary Yok",
+/* =====================================
+   CANVAS
+===================================== */
+
+const canvas = document.getElementById("show");
+const ctx = canvas.getContext("2d", { alpha: true });
+
+const ending = document.getElementById("ending");
+const replayButton = document.getElementById("replay");
+
+let W = 0;
+let H = 0;
+let DPR = 1;
+
+let current = 0;
+let mode = "forming";
+let timer = 0;
+let lastFrame = 0;
+
+let particles = [];
+let rockets = [];
+let targets = [];
+let glitter = [];
+let textLines = [];
+let textFontSize = 0;
+let textLineHeight = 0;
+
+
+/* =====================================
+   MESSAGES
+===================================== */
+
+const messages = [
+  "Happy 2 Month|Anniversary Yok",
+
   "You made ordinary days a little less ordinary",
+
   "Two months, a hundred silly conversations",
+
   "Somehow, there's always something new to laugh about",
+
   "A little chaos, a little madness, a lot of memories",
+
   "I hope we never run out of things to tell each other",
+
   "Not every moment needs a reason to be special",
+
   "Our own little corner of the universe",
+
   "More late-night talks and stupid little jokes",
+
   "Two months looks pretty good on us",
+
   "And the story keeps getting better..."
 ];
 
-const gold=[
-  "#fffdf1","#fff3d2","#ffe7b3",
-  "#ffd58c","#ffc36b","#ffffff"
+
+/* =====================================
+   COLOURS
+===================================== */
+
+const gold = [
+  "#fffdf1",
+  "#fff4d9",
+  "#ffe7b3",
+  "#ffd58c",
+  "#ffc36b",
+  "#ffffff"
 ];
 
-let particles=[];
-let rockets=[];
-let targets=[];
-let current=0;
-let mode="forming";
-let timer=0;
-let launchIndex=0;
-let launchClock=0;
-let lastFrame=0;
-let showRunning=true;
+function randomGold() {
+  return gold[Math.floor(Math.random() * gold.length)];
+}
 
-/* TEXT TO PARTICLE LETTERS */
 
-function createTextPoints(text){
-  const off=document.createElement("canvas");
-  off.width=Math.ceil(W);
-  off.height=Math.ceil(H);
-  const o=off.getContext("2d");
+/* =====================================
+   RESIZE
+===================================== */
 
-  const isTitle=current===0;
-  let fontSize=isTitle
-    ? Math.min(W*.145,58)
-    : Math.min(W*.092,37);
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
-  let lines=[];
+  W = window.innerWidth;
+  H = window.innerHeight;
 
-  function wrap(){
-    lines=[];
-    const family=isTitle
-      ? '"Dancing Script","Brush Script MT",cursive'
-      : 'Georgia,serif';
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
 
-    const weight=isTitle?"italic 700":"italic 600";
-    o.font=`${weight} ${fontSize}px ${family}`;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    let line="";
-    const maxWidth=W*(isTitle?.90:.88);
+  createGlitter();
 
-    text.split(" ").forEach(word=>{
-      const test=line?line+" "+word:word;
-      if(o.measureText(test).width>maxWidth && line){
-        lines.push(line);
-        line=word;
-      }else{
-        line=test;
-      }
-    });
+  if (current >= 0 && current < messages.length) {
+    startMessage();
+  }
+}
 
-    if(line) lines.push(line);
+window.addEventListener("resize", resize);
+
+
+/* =====================================
+   TEXT LAYOUT
+===================================== */
+
+function makeTextLayout(message) {
+  const isTitle = current === 0;
+
+  let fontSize = isTitle
+    ? Math.min(W * 0.145, 66)
+    : Math.min(W * 0.105, 47);
+
+  let lines = [];
+
+  if (isTitle) {
+    lines = ["Happy 2 Month", "Anniversary Yok"];
+  } else {
+    const words = message.split(" ");
+    let line = "";
+
+    while (fontSize > 23) {
+      lines = [];
+      line = "";
+
+      ctx.font = `700 ${fontSize}px "Dancing Script", cursive`;
+
+      words.forEach(word => {
+        const test = line ? line + " " + word : word;
+
+        if (ctx.measureText(test).width > W * 0.88 && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      });
+
+      if (line) lines.push(line);
+
+      const widest = Math.max(
+        ...lines.map(item => {
+          ctx.font = `700 ${fontSize}px "Dancing Script", cursive`;
+          return ctx.measureText(item).width;
+        })
+      );
+
+      if (widest <= W * 0.88) break;
+
+      fontSize -= 2;
+    }
   }
 
-  wrap();
+  ctx.font = `700 ${fontSize}px "Dancing Script", cursive`;
 
-  while(lines.length>(isTitle?2:4) && fontSize>19){
-    fontSize-=2;
-    wrap();
-  }
+  textLines = lines;
+  textFontSize = fontSize;
+  textLineHeight = fontSize * (isTitle ? 1.45 : 1.4);
 
-  o.clearRect(0,0,W,H);
+  return {
+    lines,
+    fontSize,
+    lineHeight: textLineHeight
+  };
+}
 
-  const family=isTitle
-    ? '"Dancing Script","Brush Script MT",cursive'
-    : 'Georgia,serif';
 
-  o.font=`${isTitle?"italic 700":"italic 600"} ${fontSize}px ${family}`;
-  o.textAlign="center";
-  o.textBaseline="middle";
-  o.fillStyle="#ffffff";
+/* =====================================
+   GET PARTICLE TARGETS FROM TEXT
+===================================== */
 
-  const lineHeight=fontSize*(isTitle?1.48:1.48);
-  const startY=H/2-(lines.length-1)*lineHeight/2;
+function createTextPoints(layout) {
+  const off = document.createElement("canvas");
+  off.width = W;
+  off.height = H;
 
-  lines.forEach((line,i)=>{
-    o.fillText(line,W/2,startY+i*lineHeight);
+  const o = off.getContext("2d");
+
+  o.font = `700 ${layout.fontSize}px "Dancing Script", cursive`;
+  o.textAlign = "center";
+  o.textBaseline = "middle";
+  o.fillStyle = "#ffffff";
+
+  const totalHeight = (layout.lines.length - 1) * layout.lineHeight;
+  const startY = H / 2 - totalHeight / 2;
+
+  layout.lines.forEach((line, index) => {
+    o.fillText(
+      line,
+      W / 2,
+      startY + index * layout.lineHeight
+    );
   });
 
-  const pixels=o.getImageData(0,0,Math.ceil(W),Math.ceil(H)).data;
-  const points=[];
+  const pixels = o.getImageData(0, 0, W, H).data;
+  const points = [];
 
-  for(let y=0;y<H;y+=2.5){
-    for(let x=0;x<W;x+=2.5){
-      const index=(Math.floor(y)*Math.ceil(W)+Math.floor(x))*4+3;
-      if(pixels[index]>100){
-        points.push({x,y});
+  const step = current === 0 ? 3 : 5;
+
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      const alpha = pixels[(y * W + x) * 4 + 3];
+
+      if (alpha > 100) {
+        points.push({ x, y });
       }
     }
   }
 
-  const max=isTitle?1250:1000;
+  const maxPoints = current === 0 ? 800 : 450;
 
-  if(points.length>max){
-    const result=[];
-    const jump=points.length/max;
-    for(let i=0;i<max;i++){
-      result.push(points[Math.floor(i*jump)]);
+  if (points.length > maxPoints) {
+    const reduced = [];
+    const jump = points.length / maxPoints;
+
+    for (let i = 0; i < maxPoints; i++) {
+      reduced.push(points[Math.floor(i * jump)]);
     }
-    return result;
+
+    return reduced;
   }
 
   return points;
 }
 
-/* START MESSAGE */
 
-function startMessage(){
-  particles=[];
-  rockets=[];
-  targets=createTextPoints(messages[current]);
-  launchIndex=0;
-  launchClock=0;
-  timer=0;
-  mode="forming";
-}
+/* =====================================
+   START MESSAGE
+===================================== */
 
-/* ROCKETS */
+function startMessage() {
+  particles = [];
+  rockets = [];
 
-function launchRocket(point){
-  const colour=gold[Math.floor(Math.random()*gold.length)];
+  const layout = makeTextLayout(messages[current]);
+  targets = createTextPoints(layout);
 
-  rockets.push({
-    x:point.x+(Math.random()-.5)*W*.22,
-    y:H+15,
-    tx:point.x,
-    ty:point.y,
-    colour,
-    speed:8+Math.random()*3,
-    trail:[]
-  });
-}
+  timer = 0;
 
-/* LETTER PARTICLES */
+  if (current === 0) {
+    mode = "forming";
+    return;
+  }
 
-function explode(r){
-  particles.push({
-    x:r.tx,
-    y:r.ty,
-    vx:0,
-    vy:0,
-    colour:r.colour,
-    life:1,
-    size:1.8+Math.random()*.65,
-    letter:true
-  });
+  mode = "forming";
 
-  for(let i=0;i<2;i++){
-    const angle=Math.random()*Math.PI*2;
-    const speed=1+Math.random()*2.5;
+  /* Notes: incoming particles */
+
+  targets.forEach(point => {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 100 + Math.random() * 260;
 
     particles.push({
-      x:r.tx,
-      y:r.ty,
-      vx:Math.cos(angle)*speed,
-      vy:Math.sin(angle)*speed,
-      colour:gold[Math.floor(Math.random()*gold.length)],
-      life:45+Math.random()*25,
-      max:70,
-      size:1+Math.random(),
-      letter:false
+      x: point.x + Math.cos(angle) * distance,
+      y: point.y + Math.sin(angle) * distance,
+
+      tx: point.x,
+      ty: point.y,
+
+      colour: randomGold(),
+      size: 1.2 + Math.random() * 0.7,
+
+      progress: 0,
+      delay: Math.random() * 550,
+
+      type: "note"
+    });
+  });
+
+  /* Floating little sparkles */
+
+  for (let i = 0; i < 100; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+
+      colour: randomGold(),
+      size: 0.6 + Math.random() * 1.1,
+
+      life: 1,
+      phase: Math.random() * 6,
+
+      type: "sparkle"
     });
   }
 }
 
-function drawRockets(dt){
-  for(let i=rockets.length-1;i>=0;i--){
-    const r=rockets[i];
-    const dx=r.tx-r.x;
-    const dy=r.ty-r.y;
-    const distance=Math.hypot(dx,dy);
 
-    r.trail.push({x:r.x,y:r.y});
-    if(r.trail.length>6) r.trail.shift();
+/* =====================================
+   TITLE FIREWORK ROCKETS
+===================================== */
 
-    r.trail.forEach((p,j)=>{
-      ctx.globalAlpha=j/r.trail.length*.7;
-      ctx.fillStyle=r.colour;
+function launchRocket(point) {
+  rockets.push({
+    x: Math.random() * W,
+    y: H + 12,
+
+    tx: point.x,
+    ty: point.y,
+
+    colour: randomGold(),
+    speed: 8 + Math.random() * 3,
+
+    trail: []
+  });
+}
+
+function explode(rocket) {
+  particles.push({
+    x: rocket.tx,
+    y: rocket.ty,
+
+    vx: 0,
+    vy: 0,
+
+    colour: rocket.colour,
+    life: 1,
+
+    size: 1.6 + Math.random() * 0.8,
+    type: "title"
+  });
+
+  for (let i = 0; i < 2; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.8 + Math.random() * 2.5;
+
+    particles.push({
+      x: rocket.tx,
+      y: rocket.ty,
+
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+
+      colour: randomGold(),
+
+      life: 60,
+      max: 70,
+
+      size: 0.8 + Math.random() * 1.2,
+      type: "spark"
+    });
+  }
+}
+
+
+/* =====================================
+   DRAW ROCKETS
+===================================== */
+
+function drawRockets(dt) {
+  const scale = dt / 16.67;
+
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+
+    const dx = r.tx - r.x;
+    const dy = r.ty - r.y;
+    const distance = Math.hypot(dx, dy);
+
+    r.trail.push({ x: r.x, y: r.y });
+
+    if (r.trail.length > 5) r.trail.shift();
+
+    r.trail.forEach((p, j) => {
+      ctx.globalAlpha = (j / r.trail.length) * 0.65;
+      ctx.fillStyle = r.colour;
+
       ctx.beginPath();
-      ctx.arc(p.x,p.y,1.3,0,Math.PI*2);
+      ctx.arc(p.x, p.y, 1.1, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    ctx.globalAlpha=1;
-    ctx.fillStyle="#fff8e4";
-    ctx.shadowColor=r.colour;
-    ctx.shadowBlur=10;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fff8e4";
+
     ctx.beginPath();
-    ctx.arc(r.x,r.y,2,0,Math.PI*2);
+    ctx.arc(r.x, r.y, 2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur=0;
 
-    const step=r.speed*dt/16.67;
+    const step = r.speed * scale;
 
-    if(distance<=step+2){
+    if (distance <= step + 2) {
       explode(r);
-      rockets.splice(i,1);
-    }else{
-      r.x+=dx/distance*step;
-      r.y+=dy/distance*step;
+      rockets.splice(i, 1);
+    } else {
+      r.x += (dx / distance) * step;
+      r.y += (dy / distance) * step;
     }
   }
-  ctx.globalAlpha=1;
+
+  ctx.globalAlpha = 1;
 }
 
-function drawParticles(dt){
-  for(let i=particles.length-1;i>=0;i--){
-    const p=particles[i];
 
-    if(p.letter){
-      if(mode==="dispersing"){
-        p.vx+=(Math.random()-.5)*.14;
-        p.vy-=.025;
-        p.x+=p.vx*dt/16.67;
-        p.y+=p.vy*dt/16.67;
-        p.life-=dt/1700;
+/* =====================================
+   DRAW SOLID CALLIGRAPHY NOTES
+===================================== */
+
+function drawSolidNote() {
+  const totalHeight = (textLines.length - 1) * textLineHeight;
+  const startY = H / 2 - totalHeight / 2;
+
+  ctx.save();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${textFontSize}px "Dancing Script", cursive`;
+
+  /* Soft golden glow behind solid lettering */
+
+  ctx.shadowColor = "rgba(255, 207, 133, .85)";
+  ctx.shadowBlur = 17;
+  ctx.fillStyle = "#fff0cb";
+
+  textLines.forEach((line, index) => {
+    ctx.fillText(
+      line,
+      W / 2,
+      startY + index * textLineHeight
+    );
+  });
+
+  /* A brighter inner layer */
+
+  ctx.shadowBlur = 4;
+  ctx.fillStyle = "#fffaf0";
+
+  textLines.forEach((line, index) => {
+    ctx.fillText(
+      line,
+      W / 2,
+      startY + index * textLineHeight
+    );
+  });
+
+  ctx.restore();
+}
+
+
+/* =====================================
+   DRAW PARTICLES
+===================================== */
+
+function drawParticles(dt) {
+  const scale = dt / 16.67;
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
+    if (p.type === "note") {
+
+      if (mode === "forming") {
+        if (p.delay > 0) {
+          p.delay -= dt;
+        } else {
+          p.progress = Math.min(1, p.progress + dt / 1000);
+
+          const eased = 1 - Math.pow(1 - p.progress, 3);
+
+          p.x += (p.tx - p.x) * Math.min(1, eased * 0.12);
+          p.y += (p.ty - p.y) * Math.min(1, eased * 0.12);
+
+          if (p.progress > 0.98) {
+            p.x = p.tx;
+            p.y = p.ty;
+          }
+        }
       }
-    }else{
-      p.x+=p.vx*dt/16.67;
-      p.y+=p.vy*dt/16.67;
-      p.vy+=.025*dt/16.67;
-      p.life-=dt/16.67;
+
+      if (mode === "dispersing") {
+        p.x += p.vx * scale;
+        p.y += p.vy * scale;
+        p.life -= dt / 1300;
+      }
+
+      /* Particles form the note, then solid text replaces them */
+
+      if (mode === "holding") {
+        continue;
+      }
+
+      ctx.globalAlpha = mode === "dispersing"
+        ? Math.max(0, p.life)
+        : Math.max(0.15, 1 - p.progress * 0.25);
+
+      ctx.fillStyle = p.colour;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    const alpha=p.letter
-      ? Math.max(0,p.life)
-      : Math.max(0,p.life/p.max);
+    else if (p.type === "title") {
+      if (mode === "dispersing") {
+        p.vx = (p.vx || 0) + (Math.random() - 0.5) * 0.13;
+        p.vy = (p.vy || 0) - 0.025;
 
-    ctx.globalAlpha=alpha*(.85+Math.random()*.15);
-    ctx.fillStyle=p.colour;
-    ctx.shadowColor=p.colour;
-    ctx.shadowBlur=p.letter?7:5;
+        p.x += p.vx * scale;
+        p.y += p.vy * scale;
+
+        p.life -= dt / 1600;
+      }
+
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.colour;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    else if (p.type === "sparkle" || p.type === "spark") {
+      p.x += (p.vx || 0) * scale;
+      p.y += (p.vy || 0) * scale;
+
+      p.phase = (p.phase || 0) + dt * 0.006;
+
+      if (p.type === "spark") {
+        p.vy += 0.025 * scale;
+        p.life -= scale;
+      } else if (mode === "dispersing") {
+        p.life -= scale * 0.4;
+      }
+
+      const alpha = p.type === "sparkle"
+        ? 0.15 + 0.65 * (0.5 + 0.5 * Math.sin(p.phase))
+        : Math.max(0, p.life / (p.max || 70));
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.colour;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (p.type === "sparkle") {
+        ctx.globalAlpha = alpha * 0.4;
+        ctx.fillStyle = "#fffdf1";
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (p.life !== undefined && p.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+
+/* =====================================
+   SPARKLES AROUND THE TEXT
+===================================== */
+
+function drawTextSparkles(dt) {
+  if (current === 0 || mode !== "holding") return;
+
+  const totalHeight = (textLines.length - 1) * textLineHeight;
+  const top = H / 2 - totalHeight / 2 - textFontSize * 0.65;
+  const bottom = H / 2 + totalHeight / 2 + textFontSize * 0.65;
+
+  const width = Math.min(W * 0.9, W * 0.88);
+
+  ctx.save();
+
+  particles.forEach(p => {
+    if (p.type !== "sparkle") return;
+
+    p.phase += dt * 0.006;
+
+    const x = p.x;
+    const y = p.y;
+
+    if (
+      x < W / 2 - width / 2 ||
+      x > W / 2 + width / 2 ||
+      y < top ||
+      y > bottom
+    ) return;
+
+    const alpha = 0.15 + 0.7 * (
+      0.5 + 0.5 * Math.sin(p.phase)
+    );
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#fff0c9";
 
     ctx.beginPath();
-    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.arc(x, y, 1.1, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.shadowBlur=0;
+    ctx.globalAlpha = alpha * 0.45;
 
-    if(p.life<=0) particles.splice(i,1);
-  }
-
-  ctx.globalAlpha=1;
-}
-
-/* BACKGROUND SPARKLES */
-
-const glitter=Array.from({length:65},()=>({
-  x:Math.random()*W,
-  y:Math.random()*H,
-  size:.5+Math.random()*1.4,
-  phase:Math.random()*6
-}));
-
-function drawGlitter(dt){
-  glitter.forEach(g=>{
-    g.phase+=.000035*dt;
-    ctx.globalAlpha=.12+.4*(.5+.5*Math.sin(g.phase));
-    ctx.fillStyle="#ffe6ac";
     ctx.beginPath();
-    ctx.arc(g.x,g.y,g.size,0,Math.PI*2);
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
   });
-  ctx.globalAlpha=1;
+
+  ctx.restore();
 }
 
-/* NEXT MESSAGE */
 
-function nextMessage(){
+/* =====================================
+   BACKGROUND GLITTER
+===================================== */
+
+function createGlitter() {
+  glitter = Array.from({ length: 55 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    size: 0.5 + Math.random() * 1.3,
+    phase: Math.random() * 6
+  }));
+}
+
+function drawGlitter(dt) {
+  glitter.forEach(g => {
+    g.phase += 0.000035 * dt;
+
+    ctx.globalAlpha =
+      0.12 + 0.35 * (0.5 + 0.5 * Math.sin(g.phase));
+
+    ctx.fillStyle = "#ffe6ac";
+
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, g.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.globalAlpha = 1;
+}
+
+
+/* =====================================
+   NEXT MESSAGE
+===================================== */
+
+function nextMessage() {
   current++;
 
-  if(current===1){
-    activateVideo(lanternVideo);
+  if (current === 1) {
+    changeVideo(LANTERN_VIDEO);
   }
 
-  if(current>=messages.length){
-    mode="finale";
-    particles=[];
-    rockets=[];
-    activateVideo(fireworksVideo);
+  if (current >= messages.length) {
+    mode = "finale";
+
+    particles = [];
+    rockets = [];
+
+    changeVideo(FIREWORKS_VIDEO);
     ending.classList.add("show");
+
     return;
   }
 
   startMessage();
 }
 
-/* MAIN ANIMATION */
 
-function animate(timestamp){
-  if(!showRunning) return;
+/* =====================================
+   MAIN ANIMATION
+===================================== */
 
+function animate(timestamp) {
   requestAnimationFrame(animate);
 
-  const dt=lastFrame
-    ? Math.min(timestamp-lastFrame,40)
+  const dt = lastFrame
+    ? Math.min(timestamp - lastFrame, 35)
     : 16.67;
 
-  lastFrame=timestamp;
+  lastFrame = timestamp;
 
-  ctx.clearRect(0,0,W,H);
+  ctx.clearRect(0, 0, W, H);
+
   drawGlitter(dt);
 
-  if(mode==="forming"){
-    launchClock+=dt;
+  /* Original title fireworks */
 
-    while(launchClock>=45 && launchIndex<targets.length){
-      launchClock-=45;
+  if (current === 0 && mode === "forming") {
+    if (typeof launchClock === "undefined") launchClock = 0;
+    if (typeof launchIndex === "undefined") launchIndex = 0;
 
-      for(let i=0;i<10 && launchIndex<targets.length;i++){
+    launchClock += dt;
+
+    while (launchClock >= 45 && launchIndex < targets.length) {
+      launchClock -= 45;
+
+      for (let i = 0; i < 18 && launchIndex < targets.length; i++) {
         launchRocket(targets[launchIndex]);
         launchIndex++;
       }
@@ -558,82 +901,125 @@ function animate(timestamp){
   drawRockets(dt);
   drawParticles(dt);
 
-  if(
-    mode==="forming" &&
-    launchIndex>=targets.length &&
-    rockets.length===0
-  ){
-    mode="holding";
-    timer=0;
+  if (
+    current === 0 &&
+    mode === "forming" &&
+    launchIndex >= targets.length &&
+    rockets.length === 0
+  ) {
+    mode = "holding";
+    timer = 0;
   }
 
-  if(mode==="holding"){
-    timer+=dt;
+  /* Notes: wait until all particles join */
 
-    const holdTime=current===0?6500:6000;
+  if (current > 0 && mode === "forming") {
+    const allJoined = particles
+      .filter(p => p.type === "note")
+      .every(p => p.progress >= 1);
 
-    if(timer>=holdTime){
-      mode="dispersing";
-      timer=0;
+    if (allJoined) {
+      mode = "holding";
+      timer = 0;
     }
   }
 
-  if(mode==="dispersing"){
-    timer+=dt;
+  /* Solid lettering appears after particles join */
 
-    const remaining=particles.filter(p=>p.letter).length;
+  if (current > 0 && mode === "holding") {
+    drawSolidNote();
+    drawTextSparkles(dt);
+  }
 
-    if(remaining===0 || timer>=1800){
+  if (mode === "holding") {
+    timer += dt;
+
+    const holdTime = current === 0 ? 6500 : 6500;
+
+    if (timer >= holdTime) {
+      mode = "dispersing";
+      timer = 0;
+
+      particles.forEach(p => {
+        if (p.type === "note" || p.type === "title") {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1 + Math.random() * 2.5;
+
+          p.vx = Math.cos(angle) * speed;
+          p.vy = Math.sin(angle) * speed;
+
+          p.life = 1;
+        }
+      });
+    }
+  }
+
+  if (mode === "dispersing") {
+    timer += dt;
+
+    const remaining = particles.some(p =>
+      p.type === "note" || p.type === "title"
+    );
+
+    if (!remaining || timer >= 1800) {
       nextMessage();
     }
   }
 }
 
-/* REPLAY */
 
-function resetVideos(){
-  lanternVideo.pause();
-  fireworksVideo.pause();
+/* =====================================
+   REPLAY
+===================================== */
 
-  lanternVideo.classList.remove("active");
-  fireworksVideo.classList.remove("active");
-
-  try{
-    lanternVideo.currentTime=0;
-    fireworksVideo.currentTime=0;
-  }catch(e){}
-
-  activeVideo=null;
-}
-
-function replayShow(){
+function replayShow() {
   ending.classList.remove("show");
-  resetVideos();
 
-  current=0;
-  timer=0;
-  launchClock=0;
-  launchIndex=0;
-  lastFrame=0;
-  particles=[];
-  rockets=[];
-  targets=[];
-  mode="forming";
+  current = 0;
+  timer = 0;
+  lastFrame = 0;
 
-  activateVideo(fireworksVideo);
+  launchClock = 0;
+  launchIndex = 0;
+
+  particles = [];
+  rockets = [];
+  targets = [];
+
+  mode = "forming";
+
+  changeVideo(FIREWORKS_VIDEO);
   startMessage();
 }
 
-replayButton.addEventListener("click",replayShow);
+replayButton.addEventListener("click", replayShow);
 
-/* START */
 
-activateVideo(fireworksVideo);
-startMessage();
-requestAnimationFrame(animate);
+/* =====================================
+   START SHOW
+===================================== */
+
+let launchClock = 0;
+let launchIndex = 0;
+
+async function beginShow() {
+  resize();
+
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
+  changeVideo(FIREWORKS_VIDEO);
+
+  startMessage();
+  requestAnimationFrame(animate);
+}
+
+beginShow();
 
 </script>
 </body>
 </html>
+
 
 
