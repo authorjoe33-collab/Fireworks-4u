@@ -5,121 +5,97 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080711">
-<title>Happy Anniversary Yok</title>
+<title>Happy 2 Month Anniversary Yok</title>
 
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+*{margin:0;padding:0;box-sizing:border-box}
+
+html,body{
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#080711;
 }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #080711;
+#sky{
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 70%,#30283b,#171321 48%,#070711);
 }
 
-#sky {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 70%,
-    #30283b 0%,
-    #171321 48%,
-    #070711 100%);
+video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  pointer-events:none;
+  visibility:hidden;
+  opacity:0;
+  transition:opacity .7s ease;
 }
 
-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 1s ease;
+video.active{
+  visibility:visible;
+  opacity:.78;
 }
 
-video.active {
-  visibility: visible;
-  opacity: .78;
+#lanterns{z-index:0}
+#fireworks{z-index:1;mix-blend-mode:screen}
+
+#show{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:2;
+  pointer-events:none;
 }
 
-#lanterns {
-  z-index: 0;
+#ending{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  padding:0 20px 12vh;
+  pointer-events:none;
 }
 
-#fireworks {
-  z-index: 1;
-  mix-blend-mode: screen;
+#ending.show{display:flex}
+
+#replay{
+  pointer-events:auto;
+  border:1px solid rgba(255,226,174,.9);
+  background:rgba(20,15,27,.78);
+  color:#fff0d0;
+  padding:15px 36px;
+  border-radius:40px;
+  font-family:Georgia,serif;
+  font-size:14px;
+  letter-spacing:4px;
+  cursor:pointer;
+  box-shadow:0 0 28px rgba(255,205,125,.3);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
 }
 
-#show {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
+#replay:active{transform:scale(.95)}
 
-#ending {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 20px 12vh;
-  pointer-events: none;
-}
-
-#ending.show {
-  display: flex;
-}
-
-#replay {
-  pointer-events: auto;
-  border: 1px solid rgba(255, 226, 174, .85);
-  background: rgba(20, 15, 27, .72);
-  color: #fff0d0;
-  padding: 15px 34px;
-  border-radius: 40px;
-  font-family: Georgia, serif;
-  font-size: 14px;
-  letter-spacing: 4px;
-  cursor: pointer;
-  box-shadow: 0 0 24px rgba(255, 205, 125, .24);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: .3s ease;
-}
-
-#replay:active {
-  transform: scale(.94);
-  background: rgba(90, 61, 43, .8);
-}
 </style>
 </head>
 
 <body>
-
 <div id="sky">
 
-  <video id="lanterns" muted loop playsinline preload="auto">
-    <source
-      src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128658/XRecorder_20261224_05.mp4"
-      type="video/mp4">
+  <video id="lanterns" muted loop playsinline preload="none">
+    <source src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128658/XRecorder_20261224_05.mp4" type="video/mp4">
   </video>
 
-  <video id="fireworks" muted loop playsinline preload="auto">
-    <source
-      src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128776/XRecorder_20261224_06.mp4"
-      type="video/mp4">
+  <video id="fireworks" muted loop playsinline preload="none">
+    <source src="https://res.cloudinary.com/uvsqmeew/video/upload/v1798128776/XRecorder_20261224_06.mp4" type="video/mp4">
   </video>
 
   <canvas id="show"></canvas>
@@ -131,675 +107,533 @@ video.active {
 </div>
 
 <script>
+const canvas=document.getElementById("show");
+const ctx=canvas.getContext("2d");
+const lanternVideo=document.getElementById("lanterns");
+const fireworksVideo=document.getElementById("fireworks");
+const ending=document.getElementById("ending");
+const replayButton=document.getElementById("replay");
 
-const canvas = document.getElementById("show");
-const ctx = canvas.getContext("2d");
+let W,H,DPR;
 
-const lanternVideo = document.getElementById("lanterns");
-const fireworksVideo = document.getElementById("fireworks");
-const ending = document.getElementById("ending");
-const replayButton = document.getElementById("replay");
-
-let W, H, DPR;
-
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-  W = window.innerWidth;
-  H = window.innerHeight;
-
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,1.5);
+  W=window.innerWidth;
+  H=window.innerHeight;
+  canvas.width=W*DPR;
+  canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
 }
-
 resize();
-window.addEventListener("resize", resize);
+window.addEventListener("resize",()=>{
+  resize();
+  if(mode!=="finale") startMessage();
+});
 
+/* VIDEO PLAYBACK */
 
-// VIDEO CONTROL
-// Only one video is visible and playing at a time.
+let activeVideo=null;
+let videoCheck=null;
+let lastVideoTime=0;
+let stuckSince=0;
 
-function activateVideo(video) {
-
-  const other = video === lanternVideo
-    ? fireworksVideo
-    : lanternVideo;
-
-  other.pause();
-  other.classList.remove("active");
-
-  video.classList.add("active");
-
-  if (video.paused) {
-    video.play().catch(() => {});
-  }
-}
-
-function resetVideos() {
-  lanternVideo.pause();
-  fireworksVideo.pause();
-
-  lanternVideo.classList.remove("active");
-  fireworksVideo.classList.remove("active");
-
-  try {
-    lanternVideo.currentTime = 0;
-    fireworksVideo.currentTime = 0;
-  } catch(e) {}
-}
-
-
-// ALL MESSAGES
-
-const messages = [
-
-  "HAPPY ANNIVERSARY YOK",
-
-  "You made ordinary days a little less ordinary",
-
-  "Two months, a hundred silly conversations",
-
-  "Somehow, there's always something new to laugh about",
-
-  "A little chaos, a little madness, a lot of memories",
-
-  "I hope we never run out of things to tell each other",
-
-  "Not every moment needs a reason to be special",
-
-  "Our own little corner of the universe",
-
-  "More late-night talks and stupid little jokes",
-
-  "Two months looks pretty good on us",
-
-  "And the story keeps getting better..."
-
-];
-
-
-// GOLDEN CRACKER PALETTE
-
-const gold = [
-  "#fffdf1",
-  "#fff3d2",
-  "#ffe7b3",
-  "#ffd58c",
-  "#ffc36b",
-  "#ffffff"
-];
-
-let particles = [];
-let rockets = [];
-let targets = [];
-
-let current = 0;
-let mode = "forming";
-
-let timer = 0;
-let launchIndex = 0;
-let launchClock = 0;
-let lastFrame = 0;
-
-let showRunning = true;
-
-
-// CREATE TEXT POINTS
-
-function createTextPoints(text) {
-
-  const off = document.createElement("canvas");
-  off.width = W;
-  off.height = H;
-
-  const o = off.getContext("2d");
-
-  const isTitle = current === 0;
-
-  let fontSize = isTitle
-    ? Math.min(W * 0.105, 48)
-    : Math.min(W * 0.078, 39);
-
-  let lines = [];
-
-  function wrapText() {
-
-    lines = [];
-
-    o.font = `900 ${fontSize}px Arial`;
-
-    let line = "";
-
-    text.split(" ").forEach(word => {
-
-      const test = line ? line + " " + word : word;
-
-      if (o.measureText(test).width > W * 0.90 && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-
-    });
-
-    if (line) lines.push(line);
+function activateVideo(video){
+  if(activeVideo===video && video.classList.contains("active")){
+    if(video.paused) video.play().catch(()=>{});
+    return;
   }
 
-  wrapText();
-
-  while (lines.length > 4 && fontSize > 19) {
-    fontSize -= 2;
-    wrapText();
-  }
-
-  o.clearRect(0, 0, W, H);
-
-  o.font = `900 ${fontSize}px Arial`;
-  o.textAlign = "center";
-  o.textBaseline = "middle";
-  o.fillStyle = "#ffffff";
-
-  const lineHeight = fontSize * 1.4;
-
-  const startY =
-    H / 2 - (lines.length - 1) * lineHeight / 2;
-
-  lines.forEach((line, i) => {
-
-    o.fillText(
-      line,
-      W / 2,
-      startY + i * lineHeight
-    );
-
+  [lanternVideo,fireworksVideo].forEach(v=>{
+    if(v!==video){
+      v.pause();
+      v.classList.remove("active");
+    }
   });
 
-  const pixels = o.getImageData(0, 0, W, H).data;
+  activeVideo=video;
+  video.classList.add("active");
 
-  const points = [];
+  if(video.readyState===0) video.load();
 
-  for (let y = 0; y < H; y += 3) {
+  video.play().catch(()=>{
+    // Playback can be retried by the recovery check.
+  });
 
-    for (let x = 0; x < W; x += 3) {
+  lastVideoTime=video.currentTime;
+  stuckSince=Date.now();
+}
 
-      const alpha = pixels[(y * W + x) * 4 + 3];
+function recoverVideo(){
+  const v=activeVideo;
+  if(!v || document.hidden) return;
 
-      if (alpha > 100) {
-        points.push({ x, y });
-      }
-
-    }
-
+  if(v.paused){
+    v.play().catch(()=>{});
+    return;
   }
 
-  const max = isTitle ? 650 : 600;
+  const now=Date.now();
 
-  if (points.length > max) {
+  if(Math.abs(v.currentTime-lastVideoTime)>.15){
+    lastVideoTime=v.currentTime;
+    stuckSince=now;
+    return;
+  }
 
-    const result = [];
-    const jump = points.length / max;
+  if(now-stuckSince>5000){
+    stuckSince=now;
 
-    for (let i = 0; i < max; i++) {
-      result.push(points[Math.floor(i * jump)]);
+    if(v.readyState<2){
+      v.load();
+      v.play().catch(()=>{});
+    }else{
+      const position=v.currentTime;
+      try{
+        v.currentTime=Math.max(0,position-.2);
+      }catch(e){}
+      v.play().catch(()=>{});
     }
+  }
+}
 
+setInterval(recoverVideo,2000);
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && activeVideo){
+    activeVideo.play().catch(()=>{});
+  }
+});
+
+[lanternVideo,fireworksVideo].forEach(v=>{
+  v.addEventListener("waiting",()=>{
+    stuckSince=Date.now();
+  });
+  v.addEventListener("stalled",()=>{
+    stuckSince=Date.now();
+  });
+  v.addEventListener("error",()=>{
+    setTimeout(()=>{
+      if(activeVideo===v){
+        v.load();
+        v.play().catch(()=>{});
+      }
+    },1200);
+  });
+});
+
+/* MESSAGES */
+
+const messages=[
+  "Happy 2 Month Anniversary Yok",
+  "You made ordinary days a little less ordinary",
+  "Two months, a hundred silly conversations",
+  "Somehow, there's always something new to laugh about",
+  "A little chaos, a little madness, a lot of memories",
+  "I hope we never run out of things to tell each other",
+  "Not every moment needs a reason to be special",
+  "Our own little corner of the universe",
+  "More late-night talks and stupid little jokes",
+  "Two months looks pretty good on us",
+  "And the story keeps getting better..."
+];
+
+const gold=[
+  "#fffdf1","#fff3d2","#ffe7b3",
+  "#ffd58c","#ffc36b","#ffffff"
+];
+
+let particles=[];
+let rockets=[];
+let targets=[];
+let current=0;
+let mode="forming";
+let timer=0;
+let launchIndex=0;
+let launchClock=0;
+let lastFrame=0;
+let showRunning=true;
+
+/* TEXT TO PARTICLE LETTERS */
+
+function createTextPoints(text){
+  const off=document.createElement("canvas");
+  off.width=Math.ceil(W);
+  off.height=Math.ceil(H);
+  const o=off.getContext("2d");
+
+  const isTitle=current===0;
+  let fontSize=isTitle
+    ? Math.min(W*.145,58)
+    : Math.min(W*.092,37);
+
+  let lines=[];
+
+  function wrap(){
+    lines=[];
+    const family=isTitle
+      ? '"Dancing Script","Brush Script MT",cursive'
+      : 'Georgia,serif';
+
+    const weight=isTitle?"italic 700":"italic 600";
+    o.font=`${weight} ${fontSize}px ${family}`;
+
+    let line="";
+    const maxWidth=W*(isTitle?.90:.88);
+
+    text.split(" ").forEach(word=>{
+      const test=line?line+" "+word:word;
+      if(o.measureText(test).width>maxWidth && line){
+        lines.push(line);
+        line=word;
+      }else{
+        line=test;
+      }
+    });
+
+    if(line) lines.push(line);
+  }
+
+  wrap();
+
+  while(lines.length>(isTitle?2:4) && fontSize>19){
+    fontSize-=2;
+    wrap();
+  }
+
+  o.clearRect(0,0,W,H);
+
+  const family=isTitle
+    ? '"Dancing Script","Brush Script MT",cursive'
+    : 'Georgia,serif';
+
+  o.font=`${isTitle?"italic 700":"italic 600"} ${fontSize}px ${family}`;
+  o.textAlign="center";
+  o.textBaseline="middle";
+  o.fillStyle="#ffffff";
+
+  const lineHeight=fontSize*(isTitle?1.48:1.48);
+  const startY=H/2-(lines.length-1)*lineHeight/2;
+
+  lines.forEach((line,i)=>{
+    o.fillText(line,W/2,startY+i*lineHeight);
+  });
+
+  const pixels=o.getImageData(0,0,Math.ceil(W),Math.ceil(H)).data;
+  const points=[];
+
+  for(let y=0;y<H;y+=2.5){
+    for(let x=0;x<W;x+=2.5){
+      const index=(Math.floor(y)*Math.ceil(W)+Math.floor(x))*4+3;
+      if(pixels[index]>100){
+        points.push({x,y});
+      }
+    }
+  }
+
+  const max=isTitle?1250:1000;
+
+  if(points.length>max){
+    const result=[];
+    const jump=points.length/max;
+    for(let i=0;i<max;i++){
+      result.push(points[Math.floor(i*jump)]);
+    }
     return result;
   }
 
   return points;
 }
 
+/* START MESSAGE */
 
-// START A MESSAGE
-
-function startMessage() {
-
-  particles = [];
-  rockets = [];
-
-  targets = createTextPoints(messages[current]);
-
-  launchIndex = 0;
-  launchClock = 0;
-  timer = 0;
-
-  mode = "forming";
+function startMessage(){
+  particles=[];
+  rockets=[];
+  targets=createTextPoints(messages[current]);
+  launchIndex=0;
+  launchClock=0;
+  timer=0;
+  mode="forming";
 }
 
+/* ROCKETS */
 
-// LAUNCH ROCKETS
-
-function launchRocket(point) {
-
-  const colour =
-    gold[Math.floor(Math.random() * gold.length)];
-
-  const startX =
-    point.x + (Math.random() - 0.5) * W * 0.45;
+function launchRocket(point){
+  const colour=gold[Math.floor(Math.random()*gold.length)];
 
   rockets.push({
-
-    x: startX,
-    y: H + 15,
-
-    tx: point.x,
-    ty: point.y,
-
-    colour: colour,
-
-    speed: 9 + Math.random() * 3,
-
-    trail: []
-
+    x:point.x+(Math.random()-.5)*W*.22,
+    y:H+15,
+    tx:point.x,
+    ty:point.y,
+    colour,
+    speed:8+Math.random()*3,
+    trail:[]
   });
 }
 
+/* LETTER PARTICLES */
 
-// EXPLODE INTO LETTER PARTICLES
-
-function explode(r) {
-
+function explode(r){
   particles.push({
-
-    x: r.tx,
-    y: r.ty,
-
-    tx: r.tx,
-    ty: r.ty,
-
-    vx: 0,
-    vy: 0,
-
-    colour: r.colour,
-
-    life: 1,
-
-    size: 1.8 + Math.random() * 0.7,
-
-    letter: true
-
+    x:r.tx,
+    y:r.ty,
+    vx:0,
+    vy:0,
+    colour:r.colour,
+    life:1,
+    size:1.8+Math.random()*.65,
+    letter:true
   });
 
-  // Small cracker sparks
-
-  for (let i = 0; i < 2; i++) {
-
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 1 + Math.random() * 2.8;
+  for(let i=0;i<2;i++){
+    const angle=Math.random()*Math.PI*2;
+    const speed=1+Math.random()*2.5;
 
     particles.push({
-
-      x: r.tx,
-      y: r.ty,
-
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-
-      colour: gold[Math.floor(Math.random() * gold.length)],
-
-      life: 40 + Math.random() * 30,
-      max: 70,
-
-      size: 1 + Math.random(),
-
-      letter: false
-
+      x:r.tx,
+      y:r.ty,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      colour:gold[Math.floor(Math.random()*gold.length)],
+      life:45+Math.random()*25,
+      max:70,
+      size:1+Math.random(),
+      letter:false
     });
-
   }
 }
 
+function drawRockets(dt){
+  for(let i=rockets.length-1;i>=0;i--){
+    const r=rockets[i];
+    const dx=r.tx-r.x;
+    const dy=r.ty-r.y;
+    const distance=Math.hypot(dx,dy);
 
-// DRAW ROCKETS
+    r.trail.push({x:r.x,y:r.y});
+    if(r.trail.length>6) r.trail.shift();
 
-function drawRockets(dt) {
-
-  for (let i = rockets.length - 1; i >= 0; i--) {
-
-    const r = rockets[i];
-
-    const dx = r.tx - r.x;
-    const dy = r.ty - r.y;
-
-    const distance = Math.hypot(dx, dy);
-
-    r.trail.push({ x: r.x, y: r.y });
-
-    if (r.trail.length > 8) {
-      r.trail.shift();
-    }
-
-    r.trail.forEach((p, j) => {
-
-      ctx.globalAlpha = j / r.trail.length * 0.75;
-
-      ctx.fillStyle = r.colour;
-
+    r.trail.forEach((p,j)=>{
+      ctx.globalAlpha=j/r.trail.length*.7;
+      ctx.fillStyle=r.colour;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2);
+      ctx.arc(p.x,p.y,1.3,0,Math.PI*2);
       ctx.fill();
-
     });
 
-    ctx.globalAlpha = 1;
-
-    ctx.fillStyle = "#fff8e4";
-    ctx.shadowColor = r.colour;
-    ctx.shadowBlur = 12;
-
+    ctx.globalAlpha=1;
+    ctx.fillStyle="#fff8e4";
+    ctx.shadowColor=r.colour;
+    ctx.shadowBlur=10;
     ctx.beginPath();
-    ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
+    ctx.arc(r.x,r.y,2,0,Math.PI*2);
     ctx.fill();
+    ctx.shadowBlur=0;
 
-    ctx.shadowBlur = 0;
+    const step=r.speed*dt/16.67;
 
-    const step = r.speed * dt / 16.67;
-
-    if (distance <= step + 2) {
-
+    if(distance<=step+2){
       explode(r);
-      rockets.splice(i, 1);
-
-    } else {
-
-      r.x += dx / distance * step;
-      r.y += dy / distance * step;
-
+      rockets.splice(i,1);
+    }else{
+      r.x+=dx/distance*step;
+      r.y+=dy/distance*step;
     }
-
   }
-
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha=1;
 }
 
+function drawParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
 
-// DRAW PARTICLES
-
-function drawParticles(dt) {
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-
-    const p = particles[i];
-
-    if (p.letter) {
-
-      if (mode === "dispersing") {
-
-        p.vx += (Math.random() - 0.5) * 0.14;
-        p.vy -= 0.025;
-
-        p.x += p.vx * dt / 16.67;
-        p.y += p.vy * dt / 16.67;
-
-        p.life -= dt / 1500;
-
+    if(p.letter){
+      if(mode==="dispersing"){
+        p.vx+=(Math.random()-.5)*.14;
+        p.vy-=.025;
+        p.x+=p.vx*dt/16.67;
+        p.y+=p.vy*dt/16.67;
+        p.life-=dt/1700;
       }
-
-    } else {
-
-      p.x += p.vx * dt / 16.67;
-      p.y += p.vy * dt / 16.67;
-
-      p.vy += 0.025 * dt / 16.67;
-
-      p.life -= dt / 16.67;
-
+    }else{
+      p.x+=p.vx*dt/16.67;
+      p.y+=p.vy*dt/16.67;
+      p.vy+=.025*dt/16.67;
+      p.life-=dt/16.67;
     }
 
-    const alpha = p.letter
-      ? Math.max(0, p.life)
-      : Math.max(0, p.life / p.max);
+    const alpha=p.letter
+      ? Math.max(0,p.life)
+      : Math.max(0,p.life/p.max);
 
-    const shimmer = 0.78 + Math.random() * 0.22;
-
-    ctx.globalAlpha = alpha * shimmer;
-
-    ctx.fillStyle = p.colour;
-    ctx.shadowColor = p.colour;
-
-    ctx.shadowBlur = p.letter ? 9 : 7;
+    ctx.globalAlpha=alpha*(.85+Math.random()*.15);
+    ctx.fillStyle=p.colour;
+    ctx.shadowColor=p.colour;
+    ctx.shadowBlur=p.letter?7:5;
 
     ctx.beginPath();
-
-    ctx.arc(
-      p.x,
-      p.y,
-      p.size,
-      0,
-      Math.PI * 2
-    );
-
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
     ctx.fill();
 
-    ctx.shadowBlur = 0;
+    ctx.shadowBlur=0;
 
-    if (p.life <= 0) {
-      particles.splice(i, 1);
-    }
-
+    if(p.life<=0) particles.splice(i,1);
   }
 
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha=1;
 }
 
+/* BACKGROUND SPARKLES */
 
-// BACKGROUND GLITTER
-
-const glitter = Array.from({ length: 90 }, () => ({
-
-  x: Math.random() * W,
-  y: Math.random() * H,
-
-  size: 0.5 + Math.random() * 1.5,
-
-  phase: Math.random() * 6
-
+const glitter=Array.from({length:65},()=>({
+  x:Math.random()*W,
+  y:Math.random()*H,
+  size:.5+Math.random()*1.4,
+  phase:Math.random()*6
 }));
 
-function drawGlitter(dt) {
-
-  glitter.forEach(g => {
-
-    g.phase += 0.000035 * dt;
-
-    ctx.globalAlpha =
-      0.12 + 0.5 * (0.5 + 0.5 * Math.sin(g.phase));
-
-    ctx.fillStyle = "#ffe6ac";
-
-    ctx.shadowColor = "#ffdb91";
-    ctx.shadowBlur = 7;
-
+function drawGlitter(dt){
+  glitter.forEach(g=>{
+    g.phase+=.000035*dt;
+    ctx.globalAlpha=.12+.4*(.5+.5*Math.sin(g.phase));
+    ctx.fillStyle="#ffe6ac";
     ctx.beginPath();
-
-    ctx.arc(
-      g.x,
-      g.y,
-      g.size,
-      0,
-      Math.PI * 2
-    );
-
+    ctx.arc(g.x,g.y,g.size,0,Math.PI*2);
     ctx.fill();
-
   });
-
-  ctx.globalAlpha = 1;
-  ctx.shadowBlur = 0;
+  ctx.globalAlpha=1;
 }
 
+/* NEXT MESSAGE */
 
-// MOVE TO NEXT MESSAGE OR END
-
-function nextMessage() {
-
+function nextMessage(){
   current++;
 
-  // Title finished: switch to lantern video.
-  if (current === 1) {
+  if(current===1){
     activateVideo(lanternVideo);
   }
 
-  // All notes finished: switch back to fireworks.
-  if (current >= messages.length) {
-
-    mode = "finale";
-
-    particles = [];
-    rockets = [];
-
+  if(current>=messages.length){
+    mode="finale";
+    particles=[];
+    rockets=[];
     activateVideo(fireworksVideo);
-
     ending.classList.add("show");
-
     return;
   }
 
   startMessage();
 }
 
+/* MAIN ANIMATION */
 
-// MAIN ANIMATION
-
-function animate(timestamp) {
-
-  if (!showRunning) return;
+function animate(timestamp){
+  if(!showRunning) return;
 
   requestAnimationFrame(animate);
 
-  const dt = lastFrame
-    ? Math.min(timestamp - lastFrame, 40)
+  const dt=lastFrame
+    ? Math.min(timestamp-lastFrame,40)
     : 16.67;
 
-  lastFrame = timestamp;
+  lastFrame=timestamp;
 
-  ctx.clearRect(0, 0, W, H);
-
+  ctx.clearRect(0,0,W,H);
   drawGlitter(dt);
 
+  if(mode==="forming"){
+    launchClock+=dt;
 
-  if (mode === "forming") {
+    while(launchClock>=45 && launchIndex<targets.length){
+      launchClock-=45;
 
-    launchClock += dt;
-
-    // Controlled launches prevent lag.
-
-    while (launchClock >= 38 && launchIndex < targets.length) {
-
-      launchClock -= 38;
-
-      for (
-        let i = 0;
-        i < 14 && launchIndex < targets.length;
-        i++
-      ) {
-
+      for(let i=0;i<10 && launchIndex<targets.length;i++){
         launchRocket(targets[launchIndex]);
-
         launchIndex++;
-
       }
-
     }
-
   }
-
 
   drawRockets(dt);
   drawParticles(dt);
 
-
-  // Wait until every letter particle has arrived.
-
-  if (
-    mode === "forming" &&
-    launchIndex >= targets.length &&
-    rockets.length === 0
-  ) {
-
-    mode = "holding";
-    timer = 0;
-
+  if(
+    mode==="forming" &&
+    launchIndex>=targets.length &&
+    rockets.length===0
+  ){
+    mode="holding";
+    timer=0;
   }
 
+  if(mode==="holding"){
+    timer+=dt;
 
-  // Keep every message visible long enough to read.
+    const holdTime=current===0?6500:6000;
 
-  if (mode === "holding") {
-
-    timer += dt;
-
-    const holdTime = current === 0 ? 5000 : 4400;
-
-    if (timer >= holdTime) {
-
-      mode = "dispersing";
-      timer = 0;
-
+    if(timer>=holdTime){
+      mode="dispersing";
+      timer=0;
     }
-
   }
 
+  if(mode==="dispersing"){
+    timer+=dt;
 
-  // Dissolve the letters before showing the next note.
+    const remaining=particles.filter(p=>p.letter).length;
 
-  if (mode === "dispersing") {
-
-    timer += dt;
-
-    const remaining =
-      particles.filter(p => p.letter).length;
-
-    if (remaining === 0 || timer >= 1550) {
-
+    if(remaining===0 || timer>=1800){
       nextMessage();
-
     }
-
   }
-
 }
 
+/* REPLAY */
 
-// REPLAY THE COMPLETE SHOW
+function resetVideos(){
+  lanternVideo.pause();
+  fireworksVideo.pause();
 
-function replayShow() {
+  lanternVideo.classList.remove("active");
+  fireworksVideo.classList.remove("active");
 
+  try{
+    lanternVideo.currentTime=0;
+    fireworksVideo.currentTime=0;
+  }catch(e){}
+
+  activeVideo=null;
+}
+
+function replayShow(){
   ending.classList.remove("show");
-
   resetVideos();
 
-  current = 0;
-  timer = 0;
-  launchClock = 0;
-  launchIndex = 0;
-  lastFrame = 0;
-
-  particles = [];
-  rockets = [];
-  targets = [];
-
-  mode = "forming";
+  current=0;
+  timer=0;
+  launchClock=0;
+  launchIndex=0;
+  lastFrame=0;
+  particles=[];
+  rockets=[];
+  targets=[];
+  mode="forming";
 
   activateVideo(fireworksVideo);
-
   startMessage();
 }
 
-replayButton.addEventListener("click", replayShow);
+replayButton.addEventListener("click",replayShow);
 
-
-// START
+/* START */
 
 activateVideo(fireworksVideo);
 startMessage();
 requestAnimationFrame(animate);
 
 </script>
-
 </body>
 </html>
+
 
