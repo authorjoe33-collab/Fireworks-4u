@@ -4,12 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080707">
+<meta name="theme-color" content="#050505">
 <title>Happy 2 Month Anniversary Yok</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
 * {
@@ -26,26 +26,19 @@ html, body {
 }
 
 body {
+  color: #fff5e3;
   font-family: 'Cormorant Garamond', serif;
-  color: #fff;
-}
-
-#scene {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: #050505;
 }
 
 #backgroundVideo {
-  position: absolute;
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
   opacity: 0;
   transition: opacity 1.2s ease;
+  z-index: 0;
   background: #050505;
 }
 
@@ -53,600 +46,170 @@ body {
   opacity: 1;
 }
 
-#shade {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0,0,0,0.04),
-    rgba(0,0,0,0.28) 75%,
-    rgba(0,0,0,0.48)
-  );
-  pointer-events: none;
-}
-
-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-#solidNote {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 90%;
-  max-width: 850px;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-family: 'Dancing Script', cursive;
-  font-size: clamp(32px, 7vw, 65px);
-  font-weight: 600;
-  line-height: 1.35;
-  color: #fff8e9;
-  text-shadow:
-    0 0 5px rgba(255,230,180,.75),
-    0 0 17px rgba(255,204,130,.38),
-    0 2px 18px rgba(0,0,0,.8);
-  opacity: 0;
-  transition: opacity 1s ease;
-  pointer-events: none;
-  padding: 0 8px;
-}
-
-#solidNote.show {
-  opacity: 1;
-}
-
-#finalButton {
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  border: 1px solid rgba(255,225,174,.8);
-  border-radius: 40px;
-  padding: 13px 34px;
-  background: rgba(20,14,10,.55);
-  color: #fff1d5;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 18px;
-  letter-spacing: 3px;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1s ease, background .3s ease;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-#finalButton.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-#finalButton:active {
-  background: rgba(255,220,170,.2);
-}
-
-#startScreen {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,.7);
-  z-index: 10;
-  transition: opacity .8s ease;
-}
-
-#startScreen.hide {
-  opacity: 0;
-  pointer-events: none;
-}
-
-#startButton {
-  border: 1px solid rgba(255,225,174,.8);
-  border-radius: 40px;
-  padding: 15px 38px;
-  background: rgba(24,17,12,.7);
-  color: #fff1d5;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 20px;
-  letter-spacing: 3px;
-  cursor: pointer;
-  box-shadow: 0 0 30px rgba(255,205,130,.12);
-}
-
-@media (max-width: 600px) {
-  #solidNote {
-    width: 92%;
-    font-size: clamp(32px, 9vw, 49px);
-    line-height: 1.4;
-  }
-
-  #finalButton {
-    bottom: 10%;
-    font-size: 16px;
-  }
-}
-</style>
-</head>
-
-<body>
-<div id="scene">
-
-  <video
-    id="backgroundVideo"
-    muted
-    playsinline
-    webkit-playsinline
-    loop
-    preload="metadata"
-  ></video>
-
-  <div id="shade"></div>
-  <canvas id="particleCanvas"></canvas>
-
-  <div id="solidNote"></div>
-
-  <button id="finalButton">SEE AGAIN</button>
-
-  <div id="startScreen">
-    <button id="startButton">OPEN</button>
-  </div>
-
-</div>
-
-<script>
-(() => {
-  "use strict";
-
-  /* VIDEO LINKS - MOBILE OPTIMIZED */
-  const FIREWORKS_VIDEO =
-    "https://res.cloudinary.com/uvsqmeew/video/upload/w_900,q_auto:eco,vc_h264:baseline:3.1/v1798128776/XRecorder_20261224_06.mp4";
-
-  const LANTERN_VIDEO =
-    "https://res.cloudinary.com/uvsqmeew/video/upload/w_900,q_auto:eco,vc_h264:baseline:3.1/v1798128658/XRecorder_20261224_05.mp4";
-
-  const notes = [
-    "You made ordinary days a little less ordinary",
-    "Two months, a hundred silly conversations",
-    "Somehow, there's always something new to laugh about",
-    "A little chaos, a little madness, a lot of memories",
-    "I hope we never run out of things to tell each other",
-    "Not every moment needs a reason to be special",
-    "Our own little corner of the universe",
-    "More late-night talks and stupid little jokes",
-    "Two months looks pretty good on us",
-    "And the story keeps getting better..."
-  ];
-
-  const video = document.getElementById("backgroundVideo");
-  const canvas = document.getElementById("particleCanvas");
-  const ctx = canvas.getContext("2d", { alpha: true });
-  const solidNote = document.getElementById("solidNote");
-  const finalButton = document.getElementById("finalButton");
-  const startScreen = document.getElementById("startScreen");
-  const startButton = document.getElementById("startButton");
-
-  let W = window.innerWidth;
-  let H = window.innerHeight;
-  let particles = [];
-  let sparkles = [];
-  let animationFrame = null;
-  let currentVideo = "";
-  let currentPhase = "waiting";
-  let sequenceTimer = null;
-  let noteIndex = 0;
-  let destroyed = false;
-
-  const random = (min, max) =>
-    Math.random() * (max - min) + min;
-
-  function resizeCanvas() {
-    W = window.innerWidth;
-    H = window.innerHeight;
-
-    // Keep canvas rendering light on mobile devices.
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-
-    canvas.width = Math.floor(W * dpr);
-    canvas.height = Math.floor(H * dpr);
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
-
-  function switchVideo(url) {
-    if (currentVideo === url) return;
-
-    currentVideo = url;
-    video.classList.remove("visible");
-
-    video.pause();
-    video.src = url;
-    video.load();
-
-    const showVideo = () => {
-      if (destroyed) return;
-      video.classList.add("visible");
-    };
-
-    video.oncanplay = showVideo;
-
-    const playPromise = video.play();
-
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        // Playback can be started again by the user's OPEN tap.
-      });
-    }
-  }
-
-  function makeTextPoints(lines, font, maxWidth, fontSize, spacing) {
-    const temp = document.createElement("canvas");
-    const tctx = temp.getContext("2d");
-
-    tctx.clearRect(0, 0, temp.width, temp.height);
-    tctx.font = font;
-
-    const prepared = [];
-    const lineHeight = fontSize * spacing;
-
-    lines.forEach((line, index) => {
-      let size = fontSize;
-      tctx.font = font.replace(/\d+px/, size + "px");
-
-      while (tctx.measureText(line).width > maxWidth && size > 15) {
-        size -= 1;
-        tctx.font = font.replace(/\d+px/, size + "px");
-      }
-
-      prepared.push({
-        text: line,
-        size,
-        y: index * lineHeight
-      });
-    });
-
-    const totalHeight = (prepared.length - 1) * lineHeight + fontSize;
-    const sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = Math.ceil(maxWidth + 40);
-    sampleCanvas.height = Math.ceil(totalHeight + 60);
-
-    const sctx = sampleCanvas.getContext("2d");
-    sctx.fillStyle = "#fff";
-    sctx.textAlign = "center";
-    sctx.textBaseline = "middle";
-
-    prepared.forEach((line, index) => {
-      sctx.font = font.replace(/\d+px/, line.size + "px");
-      sctx.fillText(
-        line.text,
-        sampleCanvas.width / 2,
-        30 + index * lineHeight + fontSize / 2
-      );
-    });
-
-    const data = sctx.getImageData(
-      0, 0, sampleCanvas.width, sampleCanvas.height
-    ).data;
-
-    const points = [];
-    const step = 4;
-
-    for (let y = 0; y < sampleCanvas.height; y += step) {
-      for (let x = 0; x < sampleCanvas.width; x += step) {
-        const alpha = data[(y * sampleCanvas.width + x) * 4 + 3];
-
-        if (alpha > 120 && Math.random() > 0.13) {
-          points.push({
-            x: x - sampleCanvas.width / 2,
-            y: y - sampleCanvas.height / 2
-          });
-        }
-      }
-    }
-
-    return points;
-  }
-
-  function createParticles(points, scale, isTitle = false) {
-    particles = [];
-
-    const countLimit = isTitle ? 900 : 380;
-    const selected = points.length > countLimit
-      ? points.filter((_, i) => i % Math.ceil(points.length / countLimit) === 0)
-      : points;
-
-    selected.forEach(point => {
-      const targetX = W / 2 + point.x * scale;
-      const targetY = H / 2 + point.y * scale;
-
-      particles.push({
-        x: random(-W * .2, W * 1.2),
-        y: random(-H * .2, H * 1.2),
-        targetX,
-        targetY,
-        vx: 0,
-        vy: 0,
-        size: isTitle ? random(1.1, 2.1) : random(.8, 1.5),
-        alpha: random(.55, 1),
-        phase: random(0, Math.PI * 2),
-        gold: Math.random() > .65
-      });
-    });
-  }
-
-  function drawParticles() {
-    particles.forEach(p => {
-      const dx = p.targetX - p.x;
-      const dy = p.targetY - p.y;
-
-      p.vx += dx * .018;
-      p.vy += dy * .018;
-      p.vx *= .82;
-      p.vy *= .82;
-      p.x += p.vx;
-      p.y += p.vy;
-
-      const glow = .7 + Math.sin(Date.now() * .003 + p.phase) * .25;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fillStyle = p.gold
-        ? `rgba(255,211,145,${p.alpha * glow})`
-        : `rgba(255,248,226,${p.alpha * glow})`;
-
-      ctx.shadowBlur = 7;
-      ctx.shadowColor = p.gold ? "#e6ae61" : "#fff1cf";
-      ctx.fill();
-    });
-
-    ctx.shadowBlur = 0;
-  }
-
-  function createSparkles() {
-    sparkles = [];
-
-    for (let i = 0; i < 30; i++) {
-      sparkles.push({
-        x: random(W * .15, W * .85),
-        y: random(H * .25, H * .75),
-        size: random(.7, 2),
-        alpha: random(.2, .8),
-        phase: random(0, Math.PI * 2),
-        speed: random(.01, .035)
-      });
-    }
-  }
-
-  function drawSparkles() {
-    const time = Date.now() * .001;
-
-    sparkles.forEach(s => {
-      s.alpha = .25 + (Math.sin(time * s.speed * 40 + s.phase) + 1) * .3;
-
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.globalAlpha = s.alpha;
-      ctx.strokeStyle = "#ffe4b4";
-      ctx.lineWidth = .8;
-      ctx.shadowBlur = 8;
-      ctx.shadowColor = "#e8b96f";
-
-      ctx.beginPath();
-      ctx.moveTo(-s.size * 2, 0);
-      ctx.lineTo(s.size * 2, 0);
-      ctx.moveTo(0, -s.size * 2);
-      ctx.lineTo(0, s.size * 2);
-      ctx.stroke();
-
-      ctx.restore();
-    });
-  }
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080707">
-<title>Happy 2 Month Anniversary Yok</title>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
-
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #050505;
-}
-
-body {
-  font-family: 'Cormorant Garamond', serif;
-  color: #fff;
-}
-
-#scene {
+.shade {
   position: fixed;
   inset: 0;
-  overflow: hidden;
-  background: #050505;
-}
-
-#backgroundVideo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: 0;
-  transition: opacity 1.2s ease;
-  background: #050505;
-}
-
-#backgroundVideo.visible {
-  opacity: 1;
-}
-
-#shade {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0,0,0,0.03),
-    rgba(0,0,0,0.22) 75%,
-    rgba(0,0,0,0.42)
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0,0,0,.10),
+    rgba(0,0,0,.15) 50%,
+    rgba(0,0,0,.35)
   );
-  pointer-events: none;
 }
 
-canvas {
-  position: absolute;
+#particleCanvas {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 2;
   pointer-events: none;
 }
 
-#solidNote {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 92%;
-  max-width: 850px;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-family: 'Dancing Script', cursive;
-  font-size: clamp(32px, 7vw, 65px);
-  font-weight: 600;
-  line-height: 1.35;
-  color: #fff8e9;
-  text-shadow:
-    0 0 5px rgba(255,230,180,.75),
-    0 0 17px rgba(255,204,130,.38),
-    0 2px 18px rgba(0,0,0,.8);
-  opacity: 0;
-  transition: opacity 1s ease;
-  pointer-events: none;
-  padding: 0 8px;
-  white-space: pre-line;
-}
-
-#solidNote.show {
-  opacity: 1;
-}
-
-#finalButton {
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  border: 1px solid rgba(255,225,174,.8);
-  border-radius: 40px;
-  padding: 13px 34px;
-  background: rgba(20,14,10,.55);
-  color: #fff1d5;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 18px;
-  letter-spacing: 3px;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1s ease, background .3s ease;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-#finalButton.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-#finalButton:active {
-  background: rgba(255,220,170,.2);
-}
-
-#startScreen {
-  position: absolute;
+#opening {
+  position: fixed;
   inset: 0;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 17px;
-  background:
-    radial-gradient(ellipse at center,
-      rgba(80,52,29,.23),
-      rgba(0,0,0,.94) 75%);
-  transition: opacity .9s ease;
+  text-align: center;
+  background: radial-gradient(
+    ellipse at center,
+    #292017 0%,
+    #100e0b 48%,
+    #050505 100%
+  );
+  transition: opacity 1s ease, visibility 1s ease;
 }
 
-#startScreen.hide {
+#opening.hidden {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
-#startButton {
-  border: 1px solid rgba(255,225,174,.85);
-  border-radius: 40px;
-  padding: 16px 42px;
-  background: rgba(24,17,12,.75);
-  color: #fff1d5;
+.opening-small {
+  font-size: 13px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: #c9aa78;
+  margin-bottom: 25px;
+}
+
+.opening-title {
+  font-size: clamp(38px, 9vw, 68px);
+  font-weight: 400;
+  line-height: 1.05;
+  color: #f8e6c4;
+  text-shadow: 0 0 30px rgba(230,184,112,.2);
+}
+
+#beginButton {
+  margin-top: 45px;
+  padding: 15px 38px;
+  border: 1px solid rgba(226,193,139,.7);
+  background: rgba(255,255,255,.035);
+  color: #f7e5c5;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: 4px;
   cursor: pointer;
-  box-shadow: 0 0 30px rgba(255,205,130,.15);
-  transition: background .3s ease, box-shadow .3s ease;
 }
 
-#startButton:active {
-  background: rgba(255,220,170,.2);
+#beginButton:active {
+  transform: scale(.96);
 }
 
-#soundHint {
-  color: rgba(255,238,210,.72);
-  font-size: 14px;
-  letter-spacing: 1.5px;
+.sound-hint {
+  margin-top: 18px;
+  font-size: 13px;
+  color: #a9977b;
+  letter-spacing: 1px;
+}
+
+#message {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 28px;
+  text-align: center;
+  pointer-events: none;
+}
+
+#solidMessage {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1s ease, transform 1s ease;
+  color: #fff0d5;
+  font-family: 'Dancing Script', cursive;
+  font-weight: 600;
+  font-size: clamp(30px, 7vw, 49px);
+  line-height: 1.35;
+  text-shadow:
+    0 0 10px rgba(255,220,166,.45),
+    0 0 30px rgba(255,194,112,.25);
+  max-width: 850px;
+}
+
+#solidMessage.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#retry {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: rgba(0,0,0,.9);
+  text-align: center;
+  padding: 25px;
+}
+
+#retry button,
+#againButton {
+  margin-top: 22px;
+  padding: 13px 28px;
+  color: #f5dfb8;
+  background: transparent;
+  border: 1px solid #bda276;
+  font-family: 'Cormorant Garamond', serif;
+  letter-spacing: 3px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#againArea {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 11vh;
+  pointer-events: none;
+}
+
+#againButton {
+  pointer-events: auto;
+  background: rgba(10,8,5,.55);
+  backdrop-filter: blur(8px);
 }
 
 @media (max-width: 600px) {
-  #solidNote {
-    width: 94%;
-    font-size: clamp(32px, 9vw, 49px);
-    line-height: 1.4;
-  }
-
-  #finalButton {
-    bottom: 10%;
-    font-size: 16px;
-  }
-
-  #startButton {
-    font-size: 18px;
-  }
-
-  #soundHint {
-    font-size: 12px;
+  #solidMessage {
+    font-size: clamp(29px, 8vw, 42px);
   }
 }
 </style>
@@ -654,471 +217,595 @@ canvas {
 
 <body>
 
-<div id="scene">
+<video id="backgroundVideo"
+  playsinline
+  webkit-playsinline
+  loop
+  preload="none">
+</video>
 
-  <video
-    id="backgroundVideo"
-    playsinline
-    webkit-playsinline
-    loop
-    preload="none"
-    crossorigin="anonymous"
-  ></video>
+<div class="shade"></div>
+<canvas id="particleCanvas"></canvas>
 
-  <div id="shade"></div>
-  <canvas id="particleCanvas"></canvas>
-  <div id="solidNote"></div>
+<div id="opening">
+  <div class="opening-small">A little celebration</div>
+  <div class="opening-title">Two Months<br>Of Us</div>
+  <button id="beginButton">TAP TO BEGIN</button>
+  <div class="sound-hint">Turn your sound on for the full experience.</div>
+</div>
 
-  <button id="finalButton">SEE AGAIN</button>
+<div id="message">
+  <div id="solidMessage"></div>
+</div>
 
-  <div id="startScreen">
-    <button id="startButton">TAP TO BEGIN</button>
-    <div id="soundHint">Turn your sound on for the full experience.</div>
+<div id="againArea">
+  <button id="againButton">SEE AGAIN</button>
+</div>
+
+<div id="retry">
+  <div style="font-size:24px;color:#f5dfb8;">
+    Your experience is waiting
   </div>
-
+  <div style="margin-top:12px;color:#c9b99e;">
+    Tap below to start the videos again.
+  </div>
+  <button id="retryButton">TRY AGAIN</button>
 </div>
 
 <script>
-(() => {
-  "use strict";
+/* =================================
+   VIDEO SOURCES
+================================= */
 
-  const FIREWORKS_VIDEO =
-    "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128776/XRecorder_20261224_06.mp4";
+const FIREWORKS_VIDEO =
+"https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128776/XRecorder_20261224_06.mp4";
 
-  const LANTERN_VIDEO =
-    "https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128658/XRecorder_20261224_05.mp4";
+const LANTERN_VIDEO =
+"https://res.cloudinary.com/uvsqmeew/video/upload/w_720,q_auto:eco/vc_h264:baseline:3.1,fl_no_stream/v1798128658/XRecorder_20261224_05.mp4";
 
-  const notes = [
-    "You made ordinary days a little less ordinary",
-    "Two months, a hundred silly conversations",
-    "Somehow, there's always something new to laugh about",
-    "A little chaos, a little madness, a lot of memories",
-    "I hope we never run out of things to tell each other",
-    "Not every moment needs a reason to be special",
-    "Our own little corner of the universe",
-    "More late-night talks and stupid little jokes",
-    "Two months looks pretty good on us",
-    "And the story keeps getting better..."
-  ];
 
-  const video = document.getElementById("backgroundVideo");
-  const canvas = document.getElementById("particleCanvas");
-  const ctx = canvas.getContext("2d", { alpha: true });
-  const solidNote = document.getElementById("solidNote");
-  const finalButton = document.getElementById("finalButton");
-  const startScreen = document.getElementById("startScreen");
-  const startButton = document.getElementById("startButton");
+/* =================================
+   ELEMENTS
+================================= */
 
-  let W = window.innerWidth;
-  let H = window.innerHeight;
-  let particles = [];
-  let sparkles = [];
-  let animationFrame = null;
-  let currentVideo = "";
-  let currentPhase = "waiting";
-  let sequenceTimer = null;
-  let showStarted = false;
-  let soundEnabled = false;
+const video = document.getElementById("backgroundVideo");
+const canvas = document.getElementById("particleCanvas");
+const ctx = canvas.getContext("2d");
 
-  const random = (min, max) =>
-    Math.random() * (max - min) + min;
+const opening = document.getElementById("opening");
+const solidMessage = document.getElementById("solidMessage");
+const againArea = document.getElementById("againArea");
+const retry = document.getElementById("retry");
 
-  function resizeCanvas() {
-    W = window.innerWidth;
-    H = window.innerHeight;
+let W = 0;
+let H = 0;
+let DPR = 1;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+let particles = [];
+let animationStarted = false;
+let experienceStarted = false;
+let sequenceToken = 0;
 
-    canvas.width = Math.floor(W * dpr);
-    canvas.height = Math.floor(H * dpr);
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+/* =================================
+   CANVAS
+================================= */
+
+function resizeCanvas() {
+  DPR = Math.min(window.devicePixelRatio || 1, 1.25);
+
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+
+/* =================================
+   GENERATED FIRECRACKER SOUND
+================================= */
+
+let audioContext = null;
+let masterGain = null;
+
+function unlockFireworkAudio() {
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) return;
+
+  if (!audioContext) {
+    audioContext = new AudioContextClass();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0.42;
+    masterGain.connect(audioContext.destination);
   }
 
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
 
-  function playCurrentVideo(url, withSound) {
-    const changed = currentVideo !== url;
+function firecrackerPop(delay = 0, intensity = 1) {
+  if (!audioContext || !masterGain) return;
 
-    soundEnabled = withSound;
+  const t = audioContext.currentTime + delay;
+  const duration = 0.24;
 
-    if (changed) {
-      currentVideo = url;
-      video.classList.remove("visible");
-      video.pause();
+  const buffer = audioContext.createBuffer(
+    1,
+    Math.floor(audioContext.sampleRate * duration),
+    audioContext.sampleRate
+  );
 
-      video.src = url;
-      video.loop = true;
-      video.load();
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < data.length; i++) {
+    const fade = Math.pow(1 - i / data.length, 3.5);
+    data[i] = (Math.random() * 2 - 1) * fade;
+  }
+
+  const noise = audioContext.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioContext.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 1300 + Math.random() * 2200;
+  filter.Q.value = 0.7;
+
+  const crackGain = audioContext.createGain();
+
+  crackGain.gain.setValueAtTime(0.0001, t);
+  crackGain.gain.exponentialRampToValueAtTime(
+    0.7 * intensity, t + 0.006
+  );
+  crackGain.gain.exponentialRampToValueAtTime(
+    0.0001, t + duration
+  );
+
+  noise.connect(filter);
+  filter.connect(crackGain);
+  crackGain.connect(masterGain);
+
+  noise.start(t);
+  noise.stop(t + duration);
+
+  // Deep firework boom
+  const boom = audioContext.createOscillator();
+  const boomGain = audioContext.createGain();
+
+  boom.type = "sine";
+  boom.frequency.setValueAtTime(105, t);
+  boom.frequency.exponentialRampToValueAtTime(38, t + 0.32);
+
+  boomGain.gain.setValueAtTime(0.0001, t);
+  boomGain.gain.exponentialRampToValueAtTime(
+    0.42 * intensity, t + 0.008
+  );
+  boomGain.gain.exponentialRampToValueAtTime(
+    0.0001, t + 0.36
+  );
+
+  boom.connect(boomGain);
+  boomGain.connect(masterGain);
+
+  boom.start(t);
+  boom.stop(t + 0.38);
+}
+
+function launchFireworkSequence(finale = false) {
+  if (!audioContext) return;
+
+  const count = finale ? 20 : 13;
+
+  for (let i = 0; i < count; i++) {
+    const delay =
+      i * (finale ? 0.23 : 0.32) + Math.random() * 0.12;
+
+    const intensity = finale
+      ? 0.75 + Math.random() * 0.25
+      : 0.55 + Math.random() * 0.3;
+
+    firecrackerPop(delay, intensity);
+  }
+
+  if (finale) {
+    setTimeout(() => {
+      for (let i = 0; i < 10; i++) {
+        firecrackerPop(i * 0.13, 0.9 + Math.random() * 0.1);
+      }
+    }, 1700);
+  }
+}
+
+
+/* =================================
+   VIDEO CONTROL
+================================= */
+
+async function playVideo(url, restart = false) {
+  video.classList.remove("visible");
+
+  if (video.src !== url) {
+    video.pause();
+    video.src = url;
+    video.loop = true;
+    video.muted = true;
+    video.load();
+  } else if (restart) {
+    video.pause();
+
+    try {
+      video.currentTime = 0;
+    } catch (e) {}
+  }
+
+  // Original video audio stays muted permanently.
+  video.muted = true;
+  video.volume = 0;
+
+  try {
+    await video.play();
+    video.classList.add("visible");
+    return true;
+  } catch (error) {
+    console.log("Video playback needs another tap:", error);
+    retry.style.display = "flex";
+    return false;
+  }
+}
+
+
+/* =================================
+   PARTICLE TEXT ENGINE
+================================= */
+
+function createTextParticles(lines, options = {}) {
+  const fontSize = options.fontSize || 50;
+  const font = options.font ||
+    "600 " + fontSize + "px 'Cormorant Garamond'";
+
+  const lineGap = options.lineGap || fontSize * 1.12;
+  const color = options.color || "#f8dfb3";
+  const density = options.density || 5;
+
+  const offscreen = document.createElement("canvas");
+  const octx = offscreen.getContext("2d");
+
+  offscreen.width = W;
+  offscreen.height = H;
+
+  octx.textAlign = "center";
+  octx.textBaseline = "middle";
+  octx.font = font;
+  octx.fillStyle = "#ffffff";
+
+  const startY =
+    H / 2 - ((lines.length - 1) * lineGap) / 2;
+
+  lines.forEach((line, index) => {
+    octx.fillText(line, W / 2, startY + index * lineGap);
+  });
+
+  const image = octx.getImageData(0, 0, W, H);
+  const targets = [];
+
+  for (let y = 0; y < H; y += density) {
+    for (let x = 0; x < W; x += density) {
+      const alpha = image.data[(y * W + x) * 4 + 3];
+
+      if (alpha > 120) {
+        targets.push({ x, y });
+      }
     }
+  }
 
-    video.muted = !withSound;
-    video.volume = 1;
+  particles = targets.map(target => {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 80 + Math.random() * Math.max(W, H) * 0.65;
 
-    const reveal = () => {
-      video.classList.add("visible");
+    return {
+      x: W / 2 + Math.cos(angle) * distance,
+      y: H / 2 + Math.sin(angle) * distance,
+      tx: target.x,
+      ty: target.y,
+      vx: 0,
+      vy: 0,
+      size: 0.8 + Math.random() * 1.5,
+      alpha: 0,
+      color: Math.random() > 0.16
+        ? color
+        : "#fff9eb"
     };
+  });
 
-    if (video.readyState >= 2) {
-      reveal();
-    } else {
-      video.addEventListener("canplay", reveal, { once: true });
-    }
+  animationStarted = true;
+}
 
-    const promise = video.play();
+function clearParticles() {
+  particles = [];
+  animationStarted = false;
+}
 
-    if (promise && promise.catch) {
-      promise.catch(() => {
-        // Playback is requested again only after an explicit user tap.
-      });
-    }
-  }
+function animateParticles() {
+  ctx.clearRect(0, 0, W, H);
 
-  function makeTextPoints(lines, font, maxWidth, fontSize, spacing) {
-    const lineHeight = fontSize * spacing;
-    const sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = Math.ceil(maxWidth + 40);
-    sampleCanvas.height = Math.ceil(
-      lines.length * lineHeight + 60
-    );
+  if (animationStarted) {
+    for (const p of particles) {
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
 
-    const sctx = sampleCanvas.getContext("2d");
-    sctx.fillStyle = "#fff";
-    sctx.textAlign = "center";
-    sctx.textBaseline = "middle";
+      p.vx += dx * 0.018;
+      p.vy += dy * 0.018;
 
-    lines.forEach((line, index) => {
-      let size = fontSize;
-      sctx.font = font.replace(/\d+px/, size + "px");
+      p.vx *= 0.82;
+      p.vy *= 0.82;
 
-      while (
-        sctx.measureText(line).width > maxWidth &&
-        size > 15
-      ) {
-        size--;
-        sctx.font = font.replace(/\d+px/, size + "px");
-      }
-
-      sctx.fillText(
-        line,
-        sampleCanvas.width / 2,
-        30 + index * lineHeight + fontSize / 2
-      );
-    });
-
-    const data = sctx.getImageData(
-      0, 0, sampleCanvas.width, sampleCanvas.height
-    ).data;
-
-    const points = [];
-    const step = 4;
-
-    for (let y = 0; y < sampleCanvas.height; y += step) {
-      for (let x = 0; x < sampleCanvas.width; x += step) {
-        const alpha = data[(y * sampleCanvas.width + x) * 4 + 3];
-
-        if (alpha > 120 && Math.random() > 0.13) {
-          points.push({
-            x: x - sampleCanvas.width / 2,
-            y: y - sampleCanvas.height / 2
-          });
-        }
-      }
-    }
-
-    return points;
-  }
-
-  function createParticles(points, scale, isTitle = false) {
-    particles = [];
-
-    const limit = isTitle ? 700 : 340;
-
-    const selected = points.length > limit
-      ? points.filter((_, i) =>
-          i % Math.ceil(points.length / limit) === 0)
-      : points;
-
-    selected.forEach(point => {
-      particles.push({
-        x: random(-W * .2, W * 1.2),
-        y: random(-H * .2, H * 1.2),
-        targetX: W / 2 + point.x * scale,
-        targetY: H / 2 + point.y * scale,
-        vx: 0,
-        vy: 0,
-        size: isTitle ? random(1.1, 2) : random(.8, 1.5),
-        alpha: random(.55, 1),
-        phase: random(0, Math.PI * 2),
-        gold: Math.random() > .65
-      });
-    });
-  }
-
-  function drawParticles() {
-    particles.forEach(p => {
-      const dx = p.targetX - p.x;
-      const dy = p.targetY - p.y;
-
-      p.vx += dx * .018;
-      p.vy += dy * .018;
-      p.vx *= .82;
-      p.vy *= .82;
       p.x += p.vx;
       p.y += p.vy;
 
-      const glow =
-        .7 + Math.sin(Date.now() * .003 + p.phase) * .25;
+      p.alpha = Math.min(1, p.alpha + 0.025);
+
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 7;
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-
-      ctx.fillStyle = p.gold
-        ? `rgba(255,211,145,${p.alpha * glow})`
-        : `rgba(255,248,226,${p.alpha * glow})`;
-
-      ctx.shadowBlur = 7;
-      ctx.shadowColor = p.gold ? "#e6ae61" : "#fff1cf";
       ctx.fill();
-    });
+    }
 
+    ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
   }
 
-  function createSparkles() {
-    sparkles = [];
+  requestAnimationFrame(animateParticles);
+}
 
-    for (let i = 0; i < 26; i++) {
-      sparkles.push({
-        x: random(W * .15, W * .85),
-        y: random(H * .25, H * .75),
-        size: random(.7, 2),
-        alpha: random(.2, .8),
-        phase: random(0, Math.PI * 2),
-        speed: random(.01, .035)
-      });
-    }
-  }
+animateParticles();
 
-  function drawSparkles() {
-    const time = Date.now() * .001;
 
-    sparkles.forEach(s => {
-      const alpha =
-        .25 + (Math.sin(time * s.speed * 40 + s.phase) + 1) * .3;
+/* =================================
+   NOTES
+================================= */
 
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = "#ffe4b4";
-      ctx.lineWidth = .8;
-      ctx.shadowBlur = 8;
-      ctx.shadowColor = "#e8b96f";
+const notes = [
+  "You made ordinary days a little less ordinary",
+  "Two months, a hundred silly conversations",
+  "Somehow, there's always something new to laugh about",
+  "A little chaos, a little madness, a lot of memories",
+  "I hope we never run out of things to tell each other",
+  "Not every moment needs a reason to be special",
+  "Our own little corner of the universe",
+  "More late-night talks and stupid little jokes",
+  "Two months looks pretty good on us",
+  "And the story keeps getting better..."
+];
 
-      ctx.beginPath();
-      ctx.moveTo(-s.size * 2, 0);
-      ctx.lineTo(s.size * 2, 0);
-      ctx.moveTo(0, -s.size * 2);
-      ctx.lineTo(0, s.size * 2);
-      ctx.stroke();
-      ctx.restore();
-    });
-  }
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
-  function render() {
-    ctx.clearRect(0, 0, W, H);
+function showSolidText(text) {
+  solidMessage.textContent = text;
+  solidMessage.classList.add("show");
+}
 
-    if (
-      currentPhase === "title" ||
-      currentPhase === "note-forming"
-    ) {
-      drawParticles();
-    }
+function hideSolidText() {
+  solidMessage.classList.remove("show");
+  solidMessage.textContent = "";
+}
 
-    if (
-      currentPhase === "title" ||
-      currentPhase === "note-forming" ||
-      currentPhase === "note-hold"
-    ) {
-      drawSparkles();
-    }
 
-    animationFrame = requestAnimationFrame(render);
-  }
+/* =================================
+   TITLE STYLE
+   BOLD CALLIGRAPHY PARTICLES
+================================= */
 
-  function clearText() {
-    solidNote.classList.remove("show");
-    solidNote.textContent = "";
-  }
+function titleOptions() {
+  const size = Math.min(W * 0.115, 76);
 
-  function showTitle() {
-    currentPhase = "title";
-    clearText();
-
-    const fontSize = Math.min(W * .105, 68);
-    const points = makeTextPoints(
-      ["Happy 2 Month", "Anniversary Yok"],
-      `600 ${fontSize}px 'Cormorant Garamond', serif`,
-      W * .88,
-      fontSize,
-      1.35
-    );
-
-    createParticles(points, Math.min(1, W / 650), true);
-    createSparkles();
-
-    sequenceTimer = setTimeout(() => {
-      showNotes(0);
-    }, 6500);
-  }
-
-  function wrapNote(text, fontSize, maxWidth) {
-    const measure = document.createElement("canvas");
-    const mctx = measure.getContext("2d");
-
-    mctx.font = `600 ${fontSize}px 'Dancing Script', cursive`;
-
-    const words = text.split(" ");
-    const lines = [];
-    let line = "";
-
-    words.forEach(word => {
-      const test = line ? line + " " + word : word;
-
-      if (mctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    });
-
-    if (line) lines.push(line);
-    return lines;
-  }
-
-  function showNotes(index) {
-    if (index >= notes.length) {
-      showFinale();
-      return;
-    }
-
-    currentPhase = "note-forming";
-    clearText();
-
-    const fontSize = Math.min(W * .09, 54);
-    const lines = wrapNote(notes[index], fontSize, W * .9);
-
-    const points = makeTextPoints(
-      lines,
-      `600 ${fontSize}px 'Dancing Script', cursive`,
-      W * .9,
-      fontSize,
-      1.28
-    );
-
-    createParticles(points, 1, false);
-    createSparkles();
-
-    sequenceTimer = setTimeout(() => {
-      currentPhase = "note-hold";
-
-      solidNote.textContent = lines.join("\n");
-      solidNote.classList.add("show");
-
-      sequenceTimer = setTimeout(() => {
-        clearText();
-        showNotes(index + 1);
-      }, 3900);
-
-    }, 1900);
-  }
-
-  function showFinale() {
-    currentPhase = "finale";
-    clearText();
-    particles = [];
-    sparkles = [];
-
-    playCurrentVideo(FIREWORKS_VIDEO, true);
-
-    sequenceTimer = setTimeout(() => {
-      finalButton.classList.add("show");
-    }, 2500);
-  }
-
-  function beginExperience() {
-    if (showStarted) return;
-    showStarted = true;
-
-    clearTimeout(sequenceTimer);
-    finalButton.classList.remove("show");
-
-    // User gesture unlocks video audio on supported browsers.
-    playCurrentVideo(FIREWORKS_VIDEO, true);
-
-    startScreen.classList.add("hide");
-
-    setTimeout(() => {
-      showTitle();
-    }, 900);
-  }
-
-  function replayExperience() {
-    clearTimeout(sequenceTimer);
-    finalButton.classList.remove("show");
-    clearText();
-
-    particles = [];
-    sparkles = [];
-
-    playCurrentVideo(FIREWORKS_VIDEO, true);
-
-    setTimeout(() => {
-      showTitle();
-    }, 900);
-  }
-
-  startButton.addEventListener("click", beginExperience);
-  finalButton.addEventListener("click", replayExperience);
-
-  // Keep lanterns running continuously throughout all notes.
-  // Sound is disabled during the lantern section.
-  const originalShowNotes = showNotes;
-
-  // Start the one continuous canvas animation.
-  animationFrame = requestAnimationFrame(render);
-
-  // Switch to lantern video once the title finishes.
-  const originalShowTitle = showTitle;
-
-  showTitle = function() {
-    currentPhase = "title";
-    clearText();
-
-    const fontSize = Math.min(W * .105, 68);
-    const points = makeTextPoints(
-      ["Happy 2 Month", "Anniversary Yok"],
-      `600 ${fontSize}px 'Cormorant Garamond', serif`,
-      W * .88,
-      fontSize,
-      1.35
-    );
-
-    createParticles(points, Math.min(1, W / 650), true);
-    createSparkles();
-
-    sequenceTimer = setTimeout(() => {
-      playCurrentVideo(LANTERN_VIDEO, false);
-      showNotes(0);
-    }, 6500);
+  return {
+    fontSize: size,
+    lineGap: Math.min(W * 0.14, 88),
+    density: 3,
+    color: "#f8dfb3",
+    font: "700 " + size + "px 'Dancing Script'"
   };
+}
 
-})();
+async function showTitle(token) {
+  hideSolidText();
+
+  await document.fonts.ready;
+
+  if (token !== sequenceToken) return;
+
+  createTextParticles(
+    ["Happy 2 Month", "Anniversary Yok"],
+    titleOptions()
+  );
+
+  launchFireworkSequence(false);
+
+  await wait(6500);
+  if (token !== sequenceToken) return;
+
+  clearParticles();
+  hideSolidText();
+
+  const lanternReady = await playVideo(LANTERN_VIDEO, true);
+  if (!lanternReady || token !== sequenceToken) return;
+
+  await wait(700);
+  if (token !== sequenceToken) return;
+
+  await showNotes(token);
+}
+
+
+/* =================================
+   NOTE ANIMATION
+================================= */
+
+async function showNotes(token) {
+  await document.fonts.ready;
+
+  for (let i = 0; i < notes.length; i++) {
+    if (token !== sequenceToken) return;
+
+    hideSolidText();
+
+    const size = Math.min(W * 0.075, 43);
+
+    createTextParticles(
+      [notes[i]],
+      {
+        fontSize: size,
+        density: 5,
+        color: "#f7e4c4",
+        font: "600 " + size + "px 'Dancing Script'"
+      }
+    );
+
+    await wait(1900);
+    if (token !== sequenceToken) return;
+
+    clearParticles();
+    showSolidText(notes[i]);
+
+    await wait(3900);
+    if (token !== sequenceToken) return;
+
+    hideSolidText();
+    await wait(350);
+  }
+
+  if (token === sequenceToken) {
+    await showFinale(token);
+  }
+}
+
+
+/* =================================
+   FINALE
+================================= */
+
+async function showFinale(token) {
+  hideSolidText();
+  clearParticles();
+
+  const ready = await playVideo(FIREWORKS_VIDEO, true);
+  if (!ready || token !== sequenceToken) return;
+
+  launchFireworkSequence(true);
+
+  await document.fonts.ready;
+  if (token !== sequenceToken) return;
+
+  createTextParticles(
+    ["Happy 2 Month", "Anniversary Yok"],
+    titleOptions()
+  );
+
+  await wait(7000);
+  if (token !== sequenceToken) return;
+
+  clearParticles();
+  againArea.style.display = "flex";
+}
+
+
+/* =================================
+   START EXPERIENCE
+================================= */
+
+async function beginExperience() {
+  if (experienceStarted) return;
+
+  experienceStarted = true;
+  const token = ++sequenceToken;
+
+  unlockFireworkAudio();
+  launchFireworkSequence(false);
+
+  opening.classList.add("hidden");
+  againArea.style.display = "none";
+  retry.style.display = "none";
+
+  const ready = await playVideo(FIREWORKS_VIDEO, true);
+
+  if (!ready) {
+    experienceStarted = false;
+    return;
+  }
+
+  await wait(500);
+
+  if (token === sequenceToken) {
+    await showTitle(token);
+  }
+}
+
+
+/* =================================
+   REPLAY
+================================= */
+
+async function replayExperience() {
+  sequenceToken++;
+  const token = sequenceToken;
+
+  againArea.style.display = "none";
+  retry.style.display = "none";
+
+  hideSolidText();
+  clearParticles();
+
+  unlockFireworkAudio();
+  launchFireworkSequence(false);
+
+  const ready = await playVideo(FIREWORKS_VIDEO, true);
+
+  if (!ready) return;
+
+  await wait(500);
+
+  if (token === sequenceToken) {
+    await showTitle(token);
+  }
+}
+
+
+/* =================================
+   BUTTONS
+================================= */
+
+document.getElementById("beginButton")
+  .addEventListener("click", beginExperience);
+
+document.getElementById("againButton")
+  .addEventListener("click", replayExperience);
+
+document.getElementById("retryButton")
+  .addEventListener("click", async () => {
+    retry.style.display = "none";
+    experienceStarted = false;
+    await beginExperience();
+  });
+
 </script>
-
 </body>
 </html>
+
